@@ -16,20 +16,27 @@ struct IBITestApp: App {
         preferenceStorage: UserDefaults.standard,
         securedStorage: KeychainService()
     )
+    @StateObject private var appSettings = AppSettings()
 
     var body: some Scene {
         WindowGroup {
-            if auth.isAuthenticated {
-                ContentView()
-                    .environment(
-                        \.managedObjectContext,
-                         persistenceController.container.viewContext
-                    )
-                    .environmentObject(auth)
-            } else {
-                LoginView()
-                    .environmentObject(auth)
+            Group {
+                if auth.isAuthenticated {
+                    ContentView()
+                        .environment(
+                            \.managedObjectContext,
+                             persistenceController.container.viewContext
+                        )
+                        .environmentObject(auth)
+                } else {
+                    LoginView()
+                        .environmentObject(auth)
+                }
             }
+            .environmentObject(appSettings)
+            .preferredColorScheme(appSettings.colorScheme)
+            .environment(\.locale, appSettings.language.locale)
+//            .environment(\.layoutDirection, appSettings.language.layoutDirection)
         }
     }
 }

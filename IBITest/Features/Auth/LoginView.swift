@@ -90,7 +90,7 @@ struct LoginView: View {
     @ViewBuilder
     var error: some View {
         if let error = auth.errorMessage {
-            Text(error)
+            Text(LocalizedStringKey(error))
                 .font(.footnote)
                 .foregroundStyle(.red)
                 .multilineTextAlignment(.center)

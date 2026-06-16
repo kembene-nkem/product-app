@@ -9,13 +9,19 @@ import SwiftUI
 import CoreData
 
 struct ContentView: View {
-    
     var body: some View {
-        Text("io")
+        HomeTabView()
     }
-    
 }
 
 #Preview {
     ContentView()
+        .environmentObject(AppSettings())
+        .environmentObject(
+            AuthManager(
+                biometrics: LABiometricAuthService(purpose: .login),
+                preferenceStorage: UserDefaults.standard,
+                securedStorage: KeychainService()
+            )
+        )
 }

@@ -10,7 +10,7 @@ import SwiftUI
 struct FormFieldView<Content: View>: View {
     
     let fieldName: String
-    let label: String?
+    let label: LocalizedStringResource?
     let fieldView: ValueProvider<Content>
     
     @EnvironmentObject private var formManager: FormManager
@@ -38,7 +38,7 @@ struct FormFieldView<Content: View>: View {
             }
             .background(borderView)
             if let error = errors.first {
-                Label(error, systemImage: "exclamationmark.circle.fill")
+                Label(LocalizedStringKey(error), systemImage: "exclamationmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)
                     .padding(.top, 2)

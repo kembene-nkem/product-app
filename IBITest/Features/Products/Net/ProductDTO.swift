@@ -57,3 +57,14 @@ struct ProductListDTO: Codable {
     let skip: Int
     let limit: Int
 }
+
+
+extension ProductDTO: ProductInfo {
+    var itemIdentifier: String { "\(id)" }
+    
+    var itemTitle: String? { title }
+    var itemThumbnail: String? { thumbnail }
+    var itemBrand: String? { brand }
+    var itemPrice: Double { price }
+    var itemRating: Double { rating }
+}

@@ -113,7 +113,7 @@ class AuthManager: ObservableObject {
         accessTokenIsAvailable(token: accessToken)
     }
     
-    private func logoutUser() {
+    func logoutUser() {
         securedStorage.delete(key: Self.accessTokenKey)
         isAuthenticated = false
     }
