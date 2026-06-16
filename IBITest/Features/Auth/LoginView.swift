@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct LoginView: View {
-    @EnvironmentObject private var auth: IAuthManager
+    @EnvironmentObject private var auth: AuthManager
     @StateObject var formManager = FormManager()
     
     static let fieldEmail = "email"
@@ -54,7 +54,7 @@ struct LoginView: View {
                 .font(.system(size: 48))
                 .foregroundStyle(.tint)
 
-            Text("PostFeed")
+            Text("ProductFeed")
                 .font(.title.bold())
 
             Text("Sign in to continue")

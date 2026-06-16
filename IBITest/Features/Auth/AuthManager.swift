@@ -11,7 +11,7 @@ class AuthManager: ObservableObject {
     // MARK: Constants
     static let LoggedInUserKey = "lastLoginUser"
     static let accessTokenKey = "accessToken"
-    static let tokenLifeSpanMinutes = 30
+    static let tokenLifeSpanMinutes = 300
     
     // MARK: Injected Properties
     let biometricLogin: BiometricAuthService
