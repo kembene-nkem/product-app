@@ -28,3 +28,10 @@ protocol ReviewInfo {
     var commentorName: String? { get }
     var dateReviewed: Date? { get }
 }
+
+extension ProductInfo {
+    var discountedPrice: Double {
+        guard let pct = itemDiscountPercentage, pct > 0 else { return itemPrice }
+        return itemPrice * (1 - pct / 100)
+    }
+}

@@ -11,12 +11,15 @@ enum HomeTab {
 
 struct HomeTabView: View {
     @State private var selectedTab: HomeTab = .home
-
+    var tabBarHeight: CGFloat = 52
     var body: some View {
-        selectedContent
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                CustomTabBar(selectedTab: $selectedTab)
-            }
+        ZStack {
+            selectedContent
+                .safeAreaInset(edge: .bottom) {
+                    CustomTabBar(selectedTab: $selectedTab).padding(.bottom, 10)
+                }
+        }
+        
     }
 
     @ViewBuilder
@@ -34,23 +37,31 @@ private struct CustomTabBar: View {
     @Binding var selectedTab: HomeTab
 
     var body: some View {
-        HStack(spacing: 0) {
-            TabBarButton(
-                tab: .home,
-                icon: "house.fill",
-                label: "Home",
-                selectedTab: $selectedTab
-            )
-            TabBarButton(
-                tab: .settings,
-                icon: "gear",
-                label: "Settings",
-                selectedTab: $selectedTab
+        Group {
+            Group {
+                HStack(spacing: 0) {
+                    TabBarButton(
+                        tab: .home,
+                        icon: "house.fill",
+                        label: "Home",
+                        selectedTab: $selectedTab
+                    )
+                    TabBarButton(
+                        tab: .settings,
+                        icon: "gear",
+                        label: "Settings",
+                        selectedTab: $selectedTab
+                    )
+                }
+                .padding(.vertical, 10)
+                .padding(.horizontal, 10)
+            }
+            .frame(alignment: .center)
+            .background(
+                RoundedRectangle(cornerRadius: 52).foregroundStyle(Color.accentColor)
             )
         }
-        .frame(height: 52)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -72,11 +83,15 @@ private struct TabBarButton: View {
                 Text(label)
                     .font(.caption2)
             }
-            .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-            .frame(maxWidth: .infinity)
+            .foregroundStyle(isSelected ? Color.white : .white.opacity(0.5))
+            .frame(width: 80, height: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .animation(.easeInOut(duration: 0.15), value: isSelected)
     }
+}
+
+#Preview {
+    HomeTabView()
 }

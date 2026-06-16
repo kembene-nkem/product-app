@@ -13,7 +13,7 @@ class ProductListViewModel: ObservableObject {
     @Published var errorMessage: String?
     
     var remoteLoadPage = 0
-    var remoteLoadLimit = 30
+    var remoteLoadLimit = 10
 
     private let service: ProductService
 
@@ -34,15 +34,19 @@ class ProductListViewModel: ObservableObject {
 //        isLoading = false
 //    }
     
+    func loadNextPage() async throws {
+        
+    }
+    
+    func loadPreviousPage() async throws {
+        
+    }
+    
     func loadProductFromRemote() async throws -> [ProductDTO] {
-        do {
-            let result: ProductListDTO = try await service.fetchProducts(limit: remoteLoadLimit, page: remoteLoadPage)
-            self.products = result.products
-            return result.products
-        } catch {
-            print(error)
-            throw error
-        }
+        let result: ProductListDTO = try await service.fetchProducts(limit: remoteLoadLimit, page: remoteLoadPage)
+        self.products = result.products
+        let total = result.total
+        return result.products
         
     }
 }

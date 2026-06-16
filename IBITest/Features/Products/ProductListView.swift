@@ -29,9 +29,13 @@ struct ProductListView: View {
 
     private var productList: some View {
         List(viewModel.products, id: \.itemIdentifier) { product in
-            ProductRowView(product: product)
-                .listRowSeparator(.hidden)
-                .listRowInsets(.init(top: 6, leading: 16, bottom: 6, trailing: 16))
+            NavigationLink {
+                ProductDetailView(product: product)
+            } label: {
+                ProductRowView(product: product)
+            }
+            .listRowSeparator(.hidden)
+            .listRowInsets(.init(top: 6, leading: 16, bottom: 6, trailing: 16))
         }
         .listStyle(.plain)
         .refreshable {
