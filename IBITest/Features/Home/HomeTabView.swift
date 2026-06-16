@@ -11,15 +11,35 @@ enum HomeTab {
 
 struct HomeTabView: View {
     @State private var selectedTab: HomeTab = .home
-    var tabBarHeight: CGFloat = 52
+    @State var tabBarBottom: CGFloat = 0
+    
     var body: some View {
-        ZStack {
-            selectedContent
-                .safeAreaInset(edge: .bottom) {
-                    CustomTabBar(selectedTab: $selectedTab).padding(.bottom, 10)
+        GeometryReader { proxy in
+            ZStack {
+                selectedContent
+                VStack {
+                    Spacer()
+                    CustomTabBar(selectedTab: $selectedTab)
                 }
+                .padding(.bottom, tabBarBottom)
+            }
+            .animation(.easeInOut(duration: 0.2), value: tabBarBottom)
+            .onChange(of: selectedTab) { newValue in
+                tabBarSpacing(proxy.safeAreaInsets.bottom)
+            }
+            .onAppear {
+                tabBarSpacing(proxy.safeAreaInsets.bottom)
+            }
         }
         
+    }
+    
+    func tabBarSpacing(_ bottom: CGFloat) {
+        if selectedTab == .home {
+            tabBarBottom = bottom + 20
+        } else {
+            tabBarBottom = 0
+        }
     }
 
     @ViewBuilder

@@ -4,6 +4,24 @@
     "" : {
 
     },
+    "-%lld%%" : {
+
+    },
+    "(%lld)" : {
+
+    },
+    "%.0f+ ★" : {
+
+    },
+    "%lld" : {
+
+    },
+    "All Categories" : {
+
+    },
+    "Any" : {
+
+    },
     "Appearance" : {
       "localizations" : {
         "he" : {
@@ -13,6 +31,9 @@
           }
         }
       }
+    },
+    "Category" : {
+
     },
     "Dark Mode" : {
       "localizations" : {
@@ -24,6 +45,12 @@
         }
       }
     },
+    "Description" : {
+
+    },
+    "Done" : {
+
+    },
     "Email Address" : {
       "localizations" : {
         "he" : {
@@ -33,6 +60,9 @@
           }
         }
       }
+    },
+    "Filter & Sort" : {
+
     },
     "Home" : {
       "localizations" : {
@@ -85,6 +115,15 @@
         }
       }
     },
+    "Minimum Rating" : {
+
+    },
+    "No products match your filters" : {
+
+    },
+    "No results for \"%@\"" : {
+
+    },
     "Password" : {
       "localizations" : {
         "he" : {
@@ -101,7 +140,22 @@
     "Products" : {
 
     },
+    "Rating" : {
+
+    },
+    "Reset All Filters" : {
+
+    },
+    "Reset Filters" : {
+
+    },
     "Retry" : {
+
+    },
+    "Reviews" : {
+
+    },
+    "Search products…" : {
 
     },
     "Settings" : {
@@ -125,6 +179,15 @@
       }
     },
     "Sign in to continue" : {
+
+    },
+    "Sort By" : {
+
+    },
+    "Try a different search term or clear your filters." : {
+
+    },
+    "Try adjusting or resetting your filters." : {
 
     }
   },

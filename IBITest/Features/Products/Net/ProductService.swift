@@ -26,13 +26,13 @@ protocol ProductService {
 }
 
 class DefaultProductService: ProductService {
-    
+
     let networkingService: NetworkingService
-    
+
     static var `default`: ProductService {
         DefaultProductService(networkingService: DefaultNetworkingService())
     }
-    
+
     init(networkingService: NetworkingService) {
         self.networkingService = networkingService
     }

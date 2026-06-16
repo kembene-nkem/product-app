@@ -8,31 +8,19 @@
 enum ProductsRoute: APIRoute {
 
     case getProducts(page: Int, limit: Int)
-    
+
     var path: String {
         switch self {
-        case .getProducts:
-            return "/products"
+        case .getProducts: return "/products"
         }
     }
-    
-    var method: RequestMethod {
-        switch self {
-        case .getProducts:
-            return .get
-        }
-    }
-    
-    var query: [String : String]? {
+
+    var method: RequestMethod { .get }
+
+    var query: [String: String]? {
         switch self {
         case let .getProducts(page, limit):
-            let skip = page * limit
-            return [
-                "limit": "\(limit)",
-                "skip": "\(skip)"
-            ]
+            return ["limit": "\(limit)", "skip": "\(page * limit)"]
         }
     }
-    
-    
 }

@@ -7,41 +7,98 @@ import SwiftUI
 
 struct ProductListView: View {
     @StateObject private var viewModel = ProductListViewModel(service: DefaultProductService.default)
+    @State private var showingFilter = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.isLoading && viewModel.products.isEmpty {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let error = viewModel.errorMessage, viewModel.products.isEmpty {
+                if viewModel.isLoading && viewModel.displayedProducts.isEmpty {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if let error = viewModel.errorMessage, viewModel.displayedProducts.isEmpty {
                     errorView(message: error)
+                } else if viewModel.isFilteredEmpty {
+                    emptyFilterView
                 } else {
                     productList
                 }
             }
             .navigationTitle("Products")
+            .searchable(text: $viewModel.searchQuery, prompt: "Search products…")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    filterButton
+                }
+            }
+        }
+        .sheet(isPresented: $showingFilter) {
+            ProductFilterSheet(
+                options: $viewModel.filterOptions,
+                availableCategories: viewModel.availableCategories
+            )
         }
         .task {
-            try? await viewModel.loadProductFromRemote()
+            await viewModel.loadProducts()
         }
     }
 
-    private var productList: some View {
-        List(viewModel.products, id: \.itemIdentifier) { product in
-            NavigationLink {
-                ProductDetailView(product: product)
-            } label: {
-                ProductRowView(product: product)
+    // MARK: - Toolbar
+
+    private var filterButton: some View {
+        Button {
+            showingFilter = true
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "line.3.horizontal.decrease.circle")
+                    .symbolVariant(viewModel.filterOptions.isActive ? .fill : .none)
+                if viewModel.filterOptions.activeCount > 0 {
+                    Text("\(viewModel.filterOptions.activeCount)")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 14, height: 14)
+                        .background(.tint)
+                        .clipShape(Circle())
+                        .offset(x: 7, y: -7)
+                }
             }
-            .listRowSeparator(.hidden)
-            .listRowInsets(.init(top: 6, leading: 16, bottom: 6, trailing: 16))
+        }
+    }
+
+    // MARK: - List
+
+    private var productList: some View {
+        List {
+            ForEach(viewModel.displayedProducts, id: \.itemIdentifier) { product in
+                NavigationLink {
+                    ProductDetailView(product: product)
+                } label: {
+                    ProductRowView(product: product)
+                }
+                .listRowSeparator(.hidden)
+                .listRowInsets(.init(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .onAppear {
+                    if product.itemIdentifier == viewModel.displayedProducts.last?.itemIdentifier {
+                        Task { await viewModel.loadNextPage() }
+                    }
+                }
+            }
+
+            if viewModel.isLoadingMore {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                    Spacer()
+                }
+                .listRowSeparator(.hidden)
+                .padding(.vertical, 8)
+            }
         }
         .listStyle(.plain)
         .refreshable {
-            try? await viewModel.loadProductFromRemote()
+            await viewModel.loadProducts()
         }
     }
+
+    // MARK: - Empty states
 
     private func errorView(message: String) -> some View {
         VStack(spacing: 16) {
@@ -52,11 +109,38 @@ struct ProductListView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button("Retry") {
-                Task {
-                    try? await viewModel.loadProductFromRemote()
-                }
+                Task { await viewModel.loadProducts() }
             }
             .buttonStyle(.borderedProminent)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var emptyFilterView: some View {
+        VStack(spacing: 16) {
+            Image(systemName: viewModel.isInSearchMode ? "magnifyingglass" : "line.3.horizontal.decrease.circle")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+            if viewModel.isInSearchMode {
+                Text("No results for \"\(viewModel.searchQuery)\"")
+                    .font(.headline)
+                Text("Try a different search term or clear your filters.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            } else {
+                Text("No products match your filters")
+                    .font(.headline)
+                Text("Try adjusting or resetting your filters.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            Button("Reset Filters") {
+                viewModel.filterOptions.reset()
+            }
+            .buttonStyle(.bordered)
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
