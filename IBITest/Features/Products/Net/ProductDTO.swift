@@ -67,4 +67,18 @@ extension ProductDTO: ProductInfo {
     var itemBrand: String? { brand }
     var itemPrice: Double { price }
     var itemRating: Double { rating }
+    
+    var itemDescription: String? { description }
+    var itemCategory: String? { category }
+    var itemImages: [String]? { images }
+    var itemQrCodeURL: String? { meta.qrCode }
+    var itemDiscountPercentage: Double? { discountPercentage }
+    var itemReviews: [ReviewInfo]? { reviews }
+}
+
+extension ReviewDTO: ReviewInfo {
+    var reviewRate: Int { rating }
+    var reviewComment: String? { comment }
+    var commentorName: String? { reviewerName }
+    var dateReviewed: Date? { date }
 }

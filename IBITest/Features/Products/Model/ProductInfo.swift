@@ -4,6 +4,7 @@
 //
 //  Created by Kembene Nkem on 16/06/2026.
 //
+import Foundation
 
 protocol ProductInfo {
     var itemIdentifier: String { get }
@@ -12,4 +13,18 @@ protocol ProductInfo {
     var itemBrand: String? { get }
     var itemPrice: Double { get }
     var itemRating: Double { get }
+    
+    var itemDescription: String? { get }
+    var itemCategory: String? { get }
+    var itemImages: [String]? { get }
+    var itemQrCodeURL: String? { get }
+    var itemDiscountPercentage: Double? { get }
+    var itemReviews: [ReviewInfo]? { get }
+}
+
+protocol ReviewInfo {
+    var reviewRate: Int { get }
+    var reviewComment: String? { get }
+    var commentorName: String? { get }
+    var dateReviewed: Date? { get }
 }
