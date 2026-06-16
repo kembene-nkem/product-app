@@ -35,3 +35,52 @@ extension ProductInfo {
         return itemPrice * (1 - pct / 100)
     }
 }
+
+
+extension ProductItem: ProductInfo {
+    var itemIdentifier: String { "\(self.id)" }
+    
+    var itemTitle: String? { self.title }
+    
+    var itemThumbnail: String? { self.thumbnail }
+    
+    var itemBrand: String? { self.brand }
+    
+    var itemPrice: Double { self.price }
+    
+    var itemRating: Double { self.rating }
+    
+    var itemDescription: String? { self.productDescription }
+    
+    var itemCategory: String? { self.category }
+    
+    var itemImages: [String]? { self.images }
+    
+    var itemQrCodeURL: String? {
+        nil
+    }
+    
+    var itemDiscountPercentage: Double? {
+        self.discountPercent
+    }
+    
+    var itemReviews: [any ReviewInfo]? {
+        nil
+    }
+}
+
+extension ProductReview: ReviewInfo {
+    var reviewRate: Int { Int(self.rating) }
+    
+    var reviewComment: String? { self.comment }
+    
+    var commentorName: String? {
+        self.authorName
+    }
+    
+    var dateReviewed: Date? {
+        self.reviewDate
+    }
+    
+    
+}

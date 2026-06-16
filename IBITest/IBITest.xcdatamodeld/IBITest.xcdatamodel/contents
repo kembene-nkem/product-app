@@ -16,7 +16,7 @@
     <entity name="ProductReview" representedClassName="ProductReview" syncable="YES" codeGenerationType="class">
         <attribute name="authorName" attributeType="String"/>
         <attribute name="comment" attributeType="String"/>
-        <attribute name="rating" attributeType="Double" defaultValueString="0.0" usesScalarValueType="YES"/>
+        <attribute name="rating" attributeType="Integer 64" defaultValueString="0.0" usesScalarValueType="YES"/>
         <attribute name="reviewDate" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
         <relationship name="product" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="ProductItem" inverseName="reviews" inverseEntity="ProductItem"/>
     </entity>
