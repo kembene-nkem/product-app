@@ -9,7 +9,7 @@ import CoreData
 struct ProductListView: View {
     @StateObject private var viewModel = ProductListViewModel(
         service: DefaultProductService.default,
-        repository: ProductRepository(context: PersistenceController.shared.container.viewContext)
+        repository: ProductRepository(container: PersistenceController.shared.container)
     )
     @State private var showingFilter = false
 

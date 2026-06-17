@@ -166,7 +166,7 @@ class ProductListViewModel: NSObject, ObservableObject {
         do {
             let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: 0)
             totalItems = result.total
-            repository.sync(from: result.products)
+            await repository.sync(from: result.products)
         } catch {
             /// we only propagate the network error message if there is currently no local product (from database) displayed
             if displayedProducts.isEmpty {
@@ -182,7 +182,7 @@ class ProductListViewModel: NSObject, ObservableObject {
         do {
             let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextPage)
             totalItems = result.total
-            repository.sync(from: result.products)
+            await repository.sync(from: result.products)
         } catch {}
         isLoadingMore = false
     }
