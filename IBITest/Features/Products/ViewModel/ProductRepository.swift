@@ -4,6 +4,7 @@
 //
 
 import CoreData
+import Combine
 
 class ProductRepository {
     private let viewContext: NSManagedObjectContext
@@ -88,6 +89,24 @@ class ProductRepository {
     
     func fetchObject<T: NSManagedObject>(objectId: NSManagedObjectID) -> T? {
         (try? self.viewContext.existingObject(with: objectId)) as? T
+    }
+
+    /// Publishes every `NSManagedObjectContextObjectsDidChange` notification fired by
+    /// the view context. Subscribers can inspect the notification's userInfo to decide
+    /// whether a relevant object was inserted, updated, refreshed, or deleted.
+    var objectReadChangePublisher: AnyPublisher<Notification, Never> {
+        NotificationCenter.default
+            .publisher(for: NSManagedObjectContext.didChangeObjectsNotification, object: viewContext)
+            .eraseToAnyPublisher()
+    }
+    
+    /// Publishes every `NSManagedObjectContextObjectsDidChange` notification fired by
+    /// the write view context. Subscribers can inspect the notification's userInfo to decide
+    /// whether a relevant object was inserted, updated, refreshed, or deleted.
+    var objectWriteChangePublisher: AnyPublisher<Notification, Never> {
+        NotificationCenter.default
+            .publisher(for: NSManagedObjectContext.didChangeObjectsNotification, object: writeContext)
+            .eraseToAnyPublisher()
     }
 
     func delete(objectId: NSManagedObjectID) async {

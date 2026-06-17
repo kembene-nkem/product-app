@@ -11,7 +11,7 @@ class ProductListViewModel: NSObject, ObservableObject {
 
     // MARK: - Published outputs
 
-    @Published private(set) var displayedProducts: [ProductItem] = []
+    @Published private(set) var displayedProducts: [ProductSnapshot] = []
     @Published var filterOptions = ProductFilterOptions()
     @Published var searchQuery: String = ""
     @Published private(set) var isLoading = false
@@ -73,20 +73,22 @@ class ProductListViewModel: NSObject, ObservableObject {
 
     // MARK: - FRC Setup
 
+    @MainActor
     private func setupFRC() {
         resultController = repository.makeFetchedResultsController()
         resultController.delegate = self
         try? resultController.performFetch()
-        displayedProducts = resultController.fetchedObjects ?? []
+        displayedProducts = (resultController.fetchedObjects ?? []).map(ProductSnapshot.init)
     }
 
     /// Rebuilds the FRC predicate and sort descriptors from the provided state data or falls back to the current state,
     /// then re-performs the fetch. SQLite does the heavy lifting.
+    @MainActor
     private func updateFetchRequest(filter: ProductFilterOptions?, search: String?) {
         resultController.fetchRequest.predicate = buildPredicate(filter: filter, search: search)
         resultController.fetchRequest.sortDescriptors = buildSortDescriptors(filter: filter)
         try? resultController.performFetch()
-        displayedProducts = resultController.fetchedObjects ?? []
+        displayedProducts = (resultController.fetchedObjects ?? []).map(ProductSnapshot.init)
     }
 
     // MARK: - Reactivity
@@ -180,6 +182,15 @@ class ProductListViewModel: NSObject, ObservableObject {
         isLoading = false
     }
 
+    func delete(at indexSet: IndexSet) {
+        for index in indexSet {
+            let snapshot = displayedProducts[index]
+            Task { [weak self] in
+                await self?.repository.delete(objectId: snapshot.objectIdentifier)
+            }
+        }
+    }
+
     func loadNextPage() async {
         guard !isLoadingMore, hasMore, !isLoading else { return }
         isLoadingMore = true
@@ -196,9 +207,10 @@ class ProductListViewModel: NSObject, ObservableObject {
 
 extension ProductListViewModel: NSFetchedResultsControllerDelegate {
     /// Called by Core Data when the store changes (e.g. after a network sync).
+    @MainActor
     func controllerDidChangeContent(
         _ controller: NSFetchedResultsController<NSFetchRequestResult>
     ) {
-        displayedProducts = (controller.fetchedObjects as? [ProductItem]) ?? []
+        displayedProducts = ((controller.fetchedObjects as? [ProductItem]) ?? []).map(ProductSnapshot.init)
     }
 }

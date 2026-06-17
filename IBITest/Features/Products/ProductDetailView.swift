@@ -4,35 +4,26 @@
 //
 
 import SwiftUI
-import CoreData
 
 struct ProductDetailView: View {
-    @ObservedObject var product: ProductItem
-    let repository: ProductRepository
+    @StateObject private var viewModel: ProductDetailViewModel
 
-    @State private var isFavourited: Bool
-    @State private var showUndoSnackbar = false
-    @State private var pendingUnfavourite: Task<Void, Never>?
     @State private var showEditSheet = false
     @State private var showDeleteConfirmation = false
 
     @Environment(\.dismiss) private var dismiss
 
-    init(product: ProductItem, repository: ProductRepository) {
-        self.repository = repository
-        self.product = product
-        _isFavourited = State(initialValue: product.itemIsFavorited)
+    init(snapshot: ProductSnapshot, repository: ProductRepository) {
+        _viewModel = StateObject(wrappedValue: ProductDetailViewModel(snapshot: snapshot, repository: repository))
     }
+
+    private var product: ProductSnapshot { viewModel.product }
 
     private var carouselImages: [String] {
         let images = product.itemImages ?? []
         return images.isEmpty
             ? (product.itemThumbnail.map { [$0] } ?? [])
             : images
-    }
-    
-    private var discountedPrice: Double {
-        product.discountedPrice
     }
 
     private var hasDiscount: Bool { (product.itemDiscountPercentage ?? 0) > 0 }
@@ -56,83 +47,49 @@ struct ProductDetailView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if showUndoSnackbar { undoSnackbar }
+            if viewModel.showUndoSnackbar { undoSnackbar }
         }
         .navigationTitle(product.itemTitle ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 4) {
-                    Button { showDeleteConfirmation = true } label: {
-                        Image(systemName: "trash")
-                    }
-                    Button { showEditSheet = true } label: {
-                        Image(systemName: "pencil")
-                    }
-                    Button { handleFavouriteTapped() } label: {
-                        Image(systemName: isFavourited ? "heart.fill" : "heart")
-                            .foregroundStyle(isFavourited ? .pink : .primary)
-                    }
-                }
+                toolbarView
             }
         }
         .sheet(isPresented: $showEditSheet) {
-            ProductEditSheet(product: product, repository: repository)
+            ProductEditSheet(product: viewModel.product, repository: viewModel.repository)
         }
         .alert("Delete Product?", isPresented: $showDeleteConfirmation) {
             Button("Delete", role: .destructive) {
-                Task {
-                    await repository.delete(objectId: product.objectID)
-                    dismiss()
-                }
+                Task { await viewModel.delete() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This cannot be undone.")
         }
+        .onChange(of: viewModel.isDeleted) { deleted in
+            if deleted { dismiss() }
+        }
         .onDisappear {
-            // Commit a pending unfavourite immediately rather than leaving it dangling.
-            if let pending = pendingUnfavourite, !pending.isCancelled {
-                pending.cancel()
-                Task { await repository.setFavourite(false, forProductId: product.objectID) }
-            }
+            viewModel.commitPendingUnfavourite()
         }
     }
-
-    // MARK: - Favourite logic
-
-    private func handleFavouriteTapped() {
-        if isFavourited {
-            withAnimation(.spring(response: 0.35)) {
-                isFavourited = false
-                showUndoSnackbar = true
+    
+    private var toolbarView: some View {
+        HStack(spacing: 4) {
+            Button { showDeleteConfirmation = true } label: {
+                Image(systemName: "trash")
             }
-            pendingUnfavourite?.cancel()
-            pendingUnfavourite = Task { @MainActor in
-                
-                try? await Task.sleep(for: .seconds(4))
-                guard !Task.isCancelled else { return }
-                await repository.setFavourite(false, forProductId: product.objectID)
-                withAnimation(.spring(response: 0.35)) { showUndoSnackbar = false }
-
+            .accessibilityLabel("Delete product")
+            Button { showEditSheet = true } label: {
+                Image(systemName: "pencil")
             }
-        } else {
-            pendingUnfavourite?.cancel()
-            pendingUnfavourite = nil
-            withAnimation(.spring(response: 0.35)) {
-                isFavourited = true
-                showUndoSnackbar = false
+            .accessibilityLabel("Edit product")
+            Button { viewModel.toggleFavourite() } label: {
+                Image(systemName: viewModel.isFavourited ? "heart.fill" : "heart")
+                    .foregroundStyle(viewModel.isFavourited ? .pink : .primary)
             }
-            Task { await repository.setFavourite(true, forProductId: product.objectID) }
-        }
-    }
-
-    private func undoUnfavourite() {
-        pendingUnfavourite?.cancel()
-        pendingUnfavourite = nil
-        withAnimation(.spring(response: 0.35)) {
-            isFavourited = true
-            showUndoSnackbar = false
+            .accessibilityLabel(viewModel.isFavourited ? "Remove from favourites" : "Add to favourites")
         }
     }
 
@@ -145,7 +102,7 @@ struct ProductDetailView: View {
             Text("Removed from favourites")
                 .font(.subheadline)
             Spacer()
-            Button("Undo", action: undoUnfavourite)
+            Button("Undo", action: viewModel.undoUnfavourite)
                 .font(.subheadline.weight(.bold))
                 .tint(.pink)
         }
@@ -185,7 +142,7 @@ struct ProductDetailView: View {
         }
     }
 
-    // MARK: - Header (category badge, title, brand)
+    // MARK: - Header
 
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -217,7 +174,7 @@ struct ProductDetailView: View {
 
     private var priceSection: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(discountedPrice, format: .currency(code: "USD"))
+            Text(product.discountedPrice, format: .currency(code: "USD"))
                 .font(.title3.bold())
                 .foregroundStyle(.tint)
 

@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct ProductRowView: View {
-    @ObservedObject var product: ProductItem
+    var product: ProductSnapshot
 
     var body: some View {
         HStack(spacing: 12) {
@@ -36,7 +36,7 @@ struct ProductRowView: View {
                         Text(product.itemPrice, format: .currency(code: "USD"))
                             .font(.subheadline)
                             .foregroundStyle(.tint)
-                        if product.isFavorited {
+                        if product.itemIsFavorited {
                             Image(systemName: "heart.fill")
                                 .foregroundStyle(.pink)
                         }

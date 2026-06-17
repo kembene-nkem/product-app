@@ -25,6 +25,7 @@ public struct Validator {
     
     public static func link(message: String = "Enter a valid URL") -> Validator {
         Validator(id: "link") {
+            if $0.trimmed == nil { return nil }
             guard let url = URL(string: $0), url.scheme != nil, url.host() != nil else {
                 return message
             }
@@ -43,7 +44,7 @@ public struct Validator {
     
     public static func isNumeric(message: String? = nil) -> Validator {
         Validator(id: "isNumeric") {
-            guard let number = Double($0) else {
+            guard let _ = Double($0) else {
                 return message ?? "\($0) must be a number"
             }
             return nil
@@ -53,6 +54,9 @@ public struct Validator {
     public static func multipleLinks(message: String? = nil , separator: String = ",") -> Validator {
         Validator(id: "multipleLinks") {
             for item in $0.split(separator: separator) {
+                if "\(item)".trimmed == nil {
+                    continue
+                }
                 let value = item.trimmingCharacters(in: .whitespaces)
                 guard let url = URL(string: value), url.scheme != nil, url.host() != nil else {
                     return message ?? "Contains invalid valid URL \(value)"

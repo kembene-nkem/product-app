@@ -4,7 +4,6 @@
 //
 
 import SwiftUI
-import CoreData
 
 struct ProductListView: View {
     @Binding var isInListingScreen: Bool?
@@ -86,7 +85,7 @@ struct ProductListView: View {
         List {
             ForEach(viewModel.displayedProducts, id: \.id) { product in
                 NavigationLink {
-                    ProductDetailView(product: product, repository: viewModel.repository)
+                    ProductDetailView(snapshot: product, repository: viewModel.repository)
                         .onAppear {
                             isInListingScreen = false
                         }
@@ -102,10 +101,7 @@ struct ProductListView: View {
                 }
             }
             .onDelete { indexSet in
-                for index in indexSet {
-                    let product = viewModel.displayedProducts[index]
-                    Task { await viewModel.repository.delete(objectId: product.objectID) }
-                }
+                viewModel.delete(at: indexSet)
             }
 
             if viewModel.isLoadingMore {

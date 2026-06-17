@@ -8,8 +8,15 @@ class DefaultNetworkingService: NetworkingService {
 
     private let session: URLSession
 
-    init(session: URLSession = .shared) {
-        self.session = session
+    init(session: URLSession? = nil) {
+        self.session = session ?? Self.defaultSession()
+    }
+    
+    static func defaultSession() -> URLSession {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest  = 15
+        config.timeoutIntervalForResource = 30
+        return URLSession(configuration: config)
     }
 
     func fetch<T: Codable>(route: APIRoute) async throws -> T {

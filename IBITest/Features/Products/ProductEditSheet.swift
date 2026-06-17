@@ -7,7 +7,7 @@ import SwiftUI
 import CoreData
 
 struct ProductEditSheet: View {
-    let product: ProductItem?
+    let product: (any IdentifiableProductInfo)?
     let repository: ProductRepository
     
     let fieldTitle = "title"
@@ -24,7 +24,7 @@ struct ProductEditSheet: View {
 
     @StateObject var formManager = FormManager()
 
-    init(product: ProductItem?, repository: ProductRepository) {
+    init(product: (any IdentifiableProductInfo)?, repository: ProductRepository) {
         self.product = product
         self.repository = repository
     }
@@ -98,7 +98,7 @@ struct ProductEditSheet: View {
                     FormFieldView(fieldName: fieldImages, label: "Images") {
                         MultiLineTextField()
                             .validate(
-                                .required(), .multipleLinks()
+                                .multipleLinks()
                             )
                     }
                 }
