@@ -13,6 +13,7 @@ struct ProductListView: View {
         repository: ProductRepository(container: PersistenceController.shared.container)
     )
     @State private var showingFilter = false
+    @State private var showingCreate = false
 
     var body: some View {
         NavigationStack {
@@ -33,6 +34,11 @@ struct ProductListView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     filterButton
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingCreate = true } label: {
+                        Image(systemName: "plus")
+                    }
+                }
             }
             .onAppear {
                 isInListingScreen = true
@@ -43,6 +49,9 @@ struct ProductListView: View {
                 options: $viewModel.filterOptions,
                 availableCategories: viewModel.availableCategories
             )
+        }
+        .sheet(isPresented: $showingCreate) {
+            ProductEditSheet(product: nil, repository: viewModel.repository)
         }
         .task {
             await viewModel.loadProducts()
