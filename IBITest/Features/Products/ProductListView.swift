@@ -7,6 +7,7 @@ import SwiftUI
 import CoreData
 
 struct ProductListView: View {
+    @Binding var isInListingScreen: Bool?
     @StateObject private var viewModel = ProductListViewModel(
         service: DefaultProductService.default,
         repository: ProductRepository(container: PersistenceController.shared.container)
@@ -32,6 +33,9 @@ struct ProductListView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     filterButton
                 }
+            }
+            .onAppear {
+                isInListingScreen = true
             }
         }
         .sheet(isPresented: $showingFilter) {
@@ -73,7 +77,10 @@ struct ProductListView: View {
         List {
             ForEach(viewModel.displayedProducts, id: \.itemIdentifier) { product in
                 NavigationLink {
-                    ProductDetailView(product: product)
+                    ProductDetailView(product: product, repository: viewModel.repository)
+                        .onAppear {
+                            isInListingScreen = false
+                        }
                 } label: {
                     ProductRowView(product: product)
                 }

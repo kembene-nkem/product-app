@@ -21,7 +21,7 @@ class ProductListViewModel: NSObject, ObservableObject {
     // MARK: - Core Data
 
     private var resultController: NSFetchedResultsController<ProductItem>!
-    private let repository: ProductRepository
+    let repository: ProductRepository
     private let storage: SimpleStorage
 
     // MARK: - Pagination
@@ -130,6 +130,10 @@ class ProductListViewModel: NSObject, ObservableObject {
 
         if filterOptions.minRating > 0 {
             parts.append(NSPredicate(format: "rating >= %lf", filterOptions.minRating))
+        }
+
+        if filterOptions.showFavouritesOnly {
+            parts.append(NSPredicate(format: "isFavorited == YES"))
         }
 
         return parts.isEmpty ? nil : NSCompoundPredicate(andPredicateWithSubpredicates: parts)

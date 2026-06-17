@@ -61,7 +61,7 @@ struct ProductListDTO: Codable {
 
 extension ProductDTO: ProductInfo {
     var itemIdentifier: String { "\(id)" }
-    
+
     var itemTitle: String? { title }
     var itemThumbnail: String? { thumbnail }
     var itemBrand: String? { brand }

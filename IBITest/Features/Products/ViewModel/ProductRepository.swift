@@ -55,6 +55,15 @@ class ProductRepository {
 
     // MARK: - Upsert
 
+    /// Toggles the favourite flag for a single product on the background queue.
+    func setFavourite(_ favourited: Bool, forProductId objectId: NSManagedObjectID) async {
+        await writeContext.perform {
+            guard let item = try? self.writeContext.existingObject(with: objectId) as? ProductItem else { return }
+            item.isFavorited = favourited
+            if self.writeContext.hasChanges { try? self.writeContext.save() }
+        }
+    }
+
     /// Inserts or updates products from a network response batch on a background queue.
     /// Because `viewContext.automaticallyMergesChangesFromParent = true`, the save
     /// automatically propagates to the view context and triggers the FRC delegate.

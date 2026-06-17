@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import CoreData
 
 protocol ProductInfo {
     var itemIdentifier: String { get }
@@ -29,6 +30,10 @@ protocol ReviewInfo {
     var dateReviewed: Date? { get }
 }
 
+protocol IdentifiableProductInfo: ProductInfo {
+    var objectIdentifier: NSManagedObjectID { get }
+}
+
 extension ProductInfo {
     var discountedPrice: Double {
         guard let pct = itemDiscountPercentage, pct > 0 else { return itemPrice }
@@ -36,10 +41,12 @@ extension ProductInfo {
     }
 }
 
-
-extension ProductItem: ProductInfo {
-    var itemIdentifier: String { "\(self.id)" }
+extension ProductItem: IdentifiableProductInfo {
     
+    var objectIdentifier: NSManagedObjectID { self.objectID }
+    
+    var itemIdentifier: String { "\(self.id)" }
+
     var itemTitle: String? { self.title }
     
     var itemThumbnail: String? { self.thumbnail }

@@ -7,6 +7,17 @@ import SwiftUI
 
 struct ProductDetailView: View {
     let product: any ProductInfo
+    let repository: ProductRepository
+
+    @State private var isFavourited: Bool
+    @State private var showUndoSnackbar = false
+    @State private var pendingUnfavourite: Task<Void, Never>?
+
+    init(product: any ProductInfo, repository: ProductRepository) {
+        self.product = product
+        self.repository = repository
+        _isFavourited = State(initialValue: product.itemIsFavorited)
+    }
 
     private var carouselImages: [String] {
         let images = product.itemImages ?? []
@@ -14,14 +25,12 @@ struct ProductDetailView: View {
             ? (product.itemThumbnail.map { [$0] } ?? [])
             : images
     }
-
+    
     private var discountedPrice: Double {
         product.discountedPrice
     }
 
-    private var hasDiscount: Bool {
-        (product.itemDiscountPercentage ?? 0) > 0
-    }
+    private var hasDiscount: Bool { (product.itemDiscountPercentage ?? 0) > 0 }
 
     var body: some View {
         ScrollView {
@@ -41,8 +50,91 @@ struct ProductDetailView: View {
                 .padding()
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if showUndoSnackbar { undoSnackbar }
+        }
         .navigationTitle(product.itemTitle ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { handleFavouriteTapped() } label: {
+                    Image(systemName: isFavourited ? "heart.fill" : "heart")
+                        .foregroundStyle(isFavourited ? .pink : .primary)
+//                        .contentTransition(.symbolEffect(.automatic))
+                }
+            }
+        }
+        .onDisappear {
+            // Commit a pending unfavourite immediately rather than leaving it dangling.
+            if let pending = pendingUnfavourite, !pending.isCancelled, let id = (product as? IdentifiableProductInfo)?.objectIdentifier {
+                pending.cancel()
+                Task { await repository.setFavourite(false, forProductId: id) }
+            }
+        }
+    }
+
+    // MARK: - Favourite logic
+
+    private func handleFavouriteTapped() {
+        if isFavourited {
+            withAnimation(.spring(response: 0.35)) {
+                isFavourited = false
+                showUndoSnackbar = true
+            }
+            pendingUnfavourite?.cancel()
+            pendingUnfavourite = Task { @MainActor in
+                
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled, let id = (product as? IdentifiableProductInfo)?.objectIdentifier else { return }
+                await repository.setFavourite(false, forProductId: id)
+                withAnimation(.spring(response: 0.35)) { showUndoSnackbar = false }
+
+            }
+        } else {
+            pendingUnfavourite?.cancel()
+            pendingUnfavourite = nil
+            withAnimation(.spring(response: 0.35)) {
+                isFavourited = true
+                showUndoSnackbar = false
+            }
+            if let id = (product as? IdentifiableProductInfo)?.objectIdentifier {
+                Task { await repository.setFavourite(true, forProductId: id) }
+            }
+        }
+    }
+
+    private func undoUnfavourite() {
+        pendingUnfavourite?.cancel()
+        pendingUnfavourite = nil
+        withAnimation(.spring(response: 0.35)) {
+            isFavourited = true
+            showUndoSnackbar = false
+        }
+    }
+
+    // MARK: - Undo snackbar
+
+    private var undoSnackbar: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "heart.slash")
+                .foregroundStyle(.secondary)
+            Text("Removed from favourites")
+                .font(.subheadline)
+            Spacer()
+            Button("Undo", action: undoUnfavourite)
+                .font(.subheadline.weight(.bold))
+                .tint(.pink)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.regularMaterial)
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+        )
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     // MARK: - Image Carousel

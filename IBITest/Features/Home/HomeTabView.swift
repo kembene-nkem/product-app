@@ -12,6 +12,7 @@ enum HomeTab {
 struct HomeTabView: View {
     @State private var selectedTab: HomeTab = .home
     @State var tabBarBottom: CGFloat = 0
+    @State var inListingPage: Bool?
     
     var body: some View {
         GeometryReader { proxy in
@@ -27,6 +28,15 @@ struct HomeTabView: View {
             .onChange(of: selectedTab) { newValue in
                 tabBarSpacing(proxy.safeAreaInsets.bottom)
             }
+            .onChange(of: inListingPage, perform: { newValue in
+                if selectedTab == .home {
+                    if inListingPage == true {
+                        tabBarSpacing(proxy.safeAreaInsets.bottom)
+                    } else {
+                        tabBarBottom = 0
+                    }
+                }
+            })
             .onAppear {
                 tabBarSpacing(proxy.safeAreaInsets.bottom)
             }
@@ -46,7 +56,7 @@ struct HomeTabView: View {
     private var selectedContent: some View {
         switch selectedTab {
         case .home:
-            ProductListView()
+            ProductListView(isInListingScreen: $inListingPage)
         case .settings:
             SettingsView()
         }

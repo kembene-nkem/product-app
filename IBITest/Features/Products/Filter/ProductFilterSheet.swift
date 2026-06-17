@@ -13,6 +13,7 @@ struct ProductFilterSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                favouritesSection
                 sortSection
                 if !availableCategories.isEmpty {
                     categorySection
@@ -32,6 +33,17 @@ struct ProductFilterSheet: View {
         }
     }
     
+
+    // MARK: - Favourites
+
+    private var favouritesSection: some View {
+        Section {
+            Toggle(isOn: $options.showFavouritesOnly) {
+                Label("Favourites Only", systemImage: "heart.fill")
+            }
+            .tint(.pink)
+        }
+    }
 
     // MARK: - Sort
 
