@@ -9,6 +9,7 @@ public class FormManager: ObservableObject {
     @Published public var fieldValues: [String: String] = [:]
     @Published public var fieldErrors: [String: [String]] = [:]
     @Published public var valid = false
+    @Published public var focusField: String?
 
     private var validators: [String: [Validator]] = [:]
 

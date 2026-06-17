@@ -101,6 +101,16 @@ class AuthManager: ObservableObject {
         }
     }
     
+    func toggleBiometrics(state: Bool) {
+        if state {
+            if let username = lastLoggedInUser {
+                try? biometricLogin.saveBiometricData("\(username):-")
+            }
+        } else {
+            try? biometricLogin.disableBiometrics()
+        }
+    }
+    
     /// Schedules the access token for expiry and logs the user out after token expires
     private func scheduleExpiryCheck(token: AccessToken) {
         timer?.invalidate()

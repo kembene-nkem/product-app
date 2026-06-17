@@ -43,13 +43,6 @@ struct FormFieldView<Content: View>: View {
                     .foregroundStyle(.red)
                     .padding(.top, 2)
                     .transition(.opacity.combined(with: .move(edge: .top)))
-                
-//                VStack(alignment: .leading, spacing: 2) {
-//                    ForEach(errors, id: \.self) { error in
-//                        
-//                    }
-//                }
-                
             }
         }
         .animation(.easeInOut(duration: 0.2), value: errors)
@@ -66,11 +59,17 @@ struct FormFieldView<Content: View>: View {
             let newValue = new ?? ""
             if newValue != localValue { localValue = newValue }
         }
+        .onChange(of: formManager.focusField, perform: { newValue in
+            if newValue == nil {
+                self.focused = false
+            }
+        })
         // Validate on blur; clear stale errors on focus.
         .onChange(of: focused) { isFocused in
             if isFocused {
                 hadFocus = true
                 formManager.clearErrors(for: fieldName)
+                formManager.focusField = fieldName
             } else if hadFocus {
                 formManager.validateField(fieldName)
             }

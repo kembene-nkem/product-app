@@ -33,7 +33,11 @@ struct SettingsView: View {
                 
                 if let type = auth.biometricType, type != .none {
                     Section("Biometrics Login") {
-                        Toggle(isOn: $appSettings.biometrics) {
+                        Toggle(isOn: Binding(get: {
+                            auth.hasEnabledBiometrics
+                        }, set: { val in
+                            auth.toggleBiometrics(state: val)
+                        })) {
                             Label(
                                 "Login with Biometrics",
                                 systemImage: type.imageName

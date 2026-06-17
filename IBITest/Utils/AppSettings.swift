@@ -27,7 +27,6 @@ enum AppLanguage: String, CaseIterable, Hashable {
 class AppSettings: ObservableObject {
     @Published var isDarkMode: Bool = false
     @Published var language: AppLanguage = .english
-    @Published var biometrics: Bool = false
     
     static let darkModeKey = "com.ibitest.general.darkmode"
     static let languageKey = "com.ibitest.general.language"
