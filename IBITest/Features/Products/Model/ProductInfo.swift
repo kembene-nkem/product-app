@@ -19,6 +19,7 @@ protocol ProductInfo {
     var itemQrCodeURL: String? { get }
     var itemDiscountPercentage: Double? { get }
     var itemReviews: [ReviewInfo]? { get }
+    var itemIsFavorited: Bool { get }
 }
 
 protocol ReviewInfo {
@@ -58,6 +59,8 @@ extension ProductItem: ProductInfo {
     var itemQrCodeURL: String? {
         nil
     }
+    
+    var itemIsFavorited: Bool { isFavorited }
     
     var itemDiscountPercentage: Double? {
         self.discountPercent

@@ -5,18 +5,24 @@
 import Foundation
 
 class DefaultNetworkingService: NetworkingService {
-    
+
+    private let session: URLSession
+
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
+
     func fetch<T: Codable>(route: APIRoute) async throws -> T {
         let request = try route.buildRequest()
-        
+
         var urlRequest = URLRequest(url: request.url)
         if let data = request.body {
             urlRequest.httpBody = data
         }
-        
+
         urlRequest.httpMethod = request.method.rawValue
-        
-        let (data, response) = try await URLSession.shared.data(for: urlRequest)
+
+        let (data, response) = try await session.data(for: urlRequest)
         
         guard let response = response as? HTTPURLResponse else {
             throw NetworkError.invalidResponse

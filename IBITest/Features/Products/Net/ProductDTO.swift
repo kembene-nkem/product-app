@@ -74,6 +74,7 @@ extension ProductDTO: ProductInfo {
     var itemQrCodeURL: String? { meta.qrCode }
     var itemDiscountPercentage: Double? { discountPercentage }
     var itemReviews: [ReviewInfo]? { reviews }
+    var itemIsFavorited: Bool { false }
 }
 
 extension ReviewDTO: ReviewInfo {
