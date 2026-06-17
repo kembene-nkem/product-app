@@ -102,7 +102,7 @@ struct LoginView: View {
     var biometricButton: some View {
         if auth.hasEnabledBiometrics, let type = auth.biometricType {
             Button {
-    //            touchid
+                auth.loginWithBiometrics()
             } label: {
                 Image(systemName: getImageForBiometric(type: type))
                     .resizable()
@@ -121,7 +121,7 @@ struct LoginView: View {
                     .tint(.white)
                     .frame(maxWidth: .infinity)
             } else {
-                Text("Sign in")
+                Text("Sign In")
                     .frame(maxWidth: .infinity)
             }
         }

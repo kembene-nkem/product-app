@@ -9,27 +9,33 @@ import Foundation
 class AuthManager: ObservableObject {
     
     // MARK: Constants
-    static let LoggedInUserKey = "lastLoginUser"
-    static let accessTokenKey = "accessToken"
-    static let tokenLifeSpanMinutes = 300
+    
+    static let LoggedInUserKey = "com.ibitest.products.lastLoginUser"
+    static let accessTokenKey = "com.ibitest.products.accessToken"
+    
     
     // MARK: Injected Properties
+    
     let biometricLogin: BiometricAuthService
     let storage: SimpleStorage
     let securedStorage: SimpleStorage
+    let tokenLifeSpanMinutes: Int
     
     var lastLoggedInUser: String? { storage.getString(key: Self.LoggedInUserKey) }
     
     // MARK: Private variables
+    
     private var allowedUsers: Set<TestUserCombination>
     private var timer: Timer?
     
     // MARK: - State
+    
     @Published var isAuthenticated: Bool = false
     @Published var isLoading: Bool = false
     @Published var errorMessage: String? = nil
     
     // MARK: Computed properties
+    
     var hasEnabledBiometrics: Bool {
         biometricLogin.isBiometricsEnabled().enabled
     }
@@ -41,12 +47,15 @@ class AuthManager: ObservableObject {
     init(
         biometrics: BiometricAuthService,
         preferenceStorage: SimpleStorage,
-        securedStorage: SimpleStorage
+        securedStorage: SimpleStorage,
+        tokenTTLMinutes: Int = 300,
+        testUsers: Set<TestUserCombination>? = nil
     ) {
         biometricLogin = biometrics
         self.storage = preferenceStorage
         self.securedStorage = securedStorage
-        allowedUsers = [
+        self.tokenLifeSpanMinutes = tokenTTLMinutes
+        allowedUsers = testUsers ?? [
             .init(username: "sample1@ibi.com", password: "Test123@"),
             .init(username: "sample2@ibi.com", password: "Test123@"),
             .init(username: "sample3@ibi.com", password: "Test123@"),
@@ -56,35 +65,48 @@ class AuthManager: ObservableObject {
         }
     }
     
+    // MARK: Public interface
+    
+    /// Logs in the user using username and password
     func login(email: String, password: String) async {
         errorMessage = nil
-        let user = TestUserCombination(username: email, password: password)
-        if allowedUsers.contains(user) {
-            Task {@MainActor in
-                didCompleteLogin(user: user)
+        isLoading = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            let user = TestUserCombination(username: email, password: password)
+            if self.allowedUsers.contains(user) {
+                Task {@MainActor in
+                    self.didCompleteLogin(user: user)
+                }
+            } else {
+                self.errorMessage = "Invalid username or password"
             }
-        } else {
-            errorMessage = "Invalid username or password"
+            self.isLoading = false
         }
     }
     
+    /// Logs in the usr using biometrics
     func loginWithBiometrics() {
         biometricLogin.authenticateUser(prompt: "Login") { result in
-            switch result {
-            case .success(let success):
-                let username = success.split(separator: ":").first!
-                self.didCompleteLogin(user: .init(username: String(username), password: ""))
-            case .failure(let failure):
-                self.errorMessage = failure.localizedDescription
+            self.isLoading = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                self.isLoading = false
+                switch result {
+                case .success(let success):
+                    let username = success.split(separator: ":").first!
+                    self.didCompleteLogin(user: .init(username: String(username), password: ""))
+                case .failure(let failure):
+                    self.errorMessage = failure.localizedDescription
+                }
             }
         }
     }
     
+    /// Schedules the access token for expiry and logs the user out after token expires
     private func scheduleExpiryCheck(token: AccessToken) {
         timer?.invalidate()
 
         let interval = token.expireIn.timeIntervalSinceNow
-
+        /// Log out the user if token is already expired
         if interval <= 0 {
             logoutUser()
             return
@@ -108,7 +130,7 @@ class AuthManager: ObservableObject {
     @MainActor
     private func didCompleteLogin(user: TestUserCombination) {
         storage.put(key: Self.LoggedInUserKey, data: user.username)
-        let accessToken = AccessToken(timeToLive: Self.tokenLifeSpanMinutes)
+        let accessToken = AccessToken(timeToLive: tokenLifeSpanMinutes)
         securedStorage.put(key: Self.accessTokenKey, data: accessToken)
         accessTokenIsAvailable(token: accessToken)
     }
@@ -119,7 +141,7 @@ class AuthManager: ObservableObject {
     }
 }
 
-fileprivate struct TestUserCombination: Hashable {
+struct TestUserCombination: Hashable {
     var username: String
     var password: String
 }

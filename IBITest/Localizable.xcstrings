@@ -169,6 +169,7 @@
       }
     },
     "Sign in" : {
+      "extractionState" : "stale",
       "localizations" : {
         "he" : {
           "stringUnit" : {
@@ -177,6 +178,9 @@
           }
         }
       }
+    },
+    "Sign In" : {
+
     },
     "Sign in to continue" : {
 
