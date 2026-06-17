@@ -8,6 +8,8 @@ import Foundation
 
 class AuthManager: ObservableObject {
     
+    static let TOKEN_TIME_TO_LIVE_MINUTES = 10
+    
     // MARK: Constants
     
     static let LoggedInUserKey = "com.ibitest.products.lastLoginUser"
@@ -48,7 +50,7 @@ class AuthManager: ObservableObject {
         biometrics: BiometricAuthService,
         preferenceStorage: SimpleStorage,
         securedStorage: SimpleStorage,
-        tokenTTLMinutes: Int = 300,
+        tokenTTLMinutes: Int = AuthManager.TOKEN_TIME_TO_LIVE_MINUTES,
         testUsers: Set<TestUserCombination>? = nil
     ) {
         biometricLogin = biometrics

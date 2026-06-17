@@ -68,11 +68,41 @@ This project was built incrementally alongside **Claude Code**. Rather than defi
 
 ---
 
+## Sample AI Prompts
+
+The prompts below are representative examples of how Claude Code was directed during development. Each prompt was followed by a review pass before moving on.
+
+---
+
+### Login screen
+
+> Create a SwiftUI login page with a username field, a password field, and a login button.
+
+This produced the initial `LoginView`. After reviewing the output, the `AuthManager`, `BiometricAuthService`, and `SimpleStorage` abstraction were built manually and then wired into the view in a follow-up step.
+
+---
+
+### Form field focus management
+
+> My `InputFormField` is a child view rendered inside a `FormManager` environment object. I want to manage the focus state of each field from within the `FormManager`, so that any holder of a `FormManager` reference can programmatically remove focus from whichever field is currently active.
+
+This guided the design of `FormManager`'s focus API. The challenge was coordinating `@FocusState` — which must live in a `View` — with an `ObservableObject` that exists outside the view hierarchy. The resulting pattern uses a published `focusedField` identifier on `FormManager` that each `InputTextfield` observes and binds to its own local `@FocusState`.
+
+---
+
+### Home screen and tab navigation
+
+> Create a home screen with tab navigation containing two pages: Home and Settings. The Settings screen should have controls for changing language, appearance mode, and logout. The Home screen should display a scrollable list of products.
+
+This produced the `HomeTabView` shell, the `SettingsView` layout, and the initial `ProductListView` skeleton. The networking layer and `ProductDTO` were already in place at this point and were provided as context so the generated list view could reference the correct data types.
+
+---
+
 ## Testing
 
 ### Credentials
 
-The app requires a login. Use any of the following test accounts:
+The app requires a login. After login (biometrics or username/password), the token remains active for a peroid of 10minutes, which is controlled by AuthManager.TOKEN_TIME_TO_LIVE_MINUTES. Use any of the following test accounts:
 
 | Username | Password |
 |---|---|
