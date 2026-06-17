@@ -56,8 +56,8 @@ class ProductRepository {
     // MARK: - Upsert
 
     /// Persists user-facing edits for a single product on the background queue.
-    func updateProduct(
-        objectId: NSManagedObjectID,
+    func updateOrInsertProduct(
+        objectId: NSManagedObjectID?,
         title: String,
         description: String,
         price: Double,
@@ -67,7 +67,14 @@ class ProductRepository {
         brand: String?
     ) async {
         await writeContext.perform {
-            guard let item = try? self.writeContext.existingObject(with: objectId) as? ProductItem else { return }
+            var item: ProductItem
+            
+            if let objectId, let val = try? self.writeContext.existingObject(with: objectId) as? ProductItem {
+                item = val
+            }
+            else {
+                item = ProductItem(context: self.writeContext)
+            }
             item.title = title
             item.productDescription = description
             item.price = price
@@ -77,7 +84,6 @@ class ProductRepository {
             item.category = category
             if self.writeContext.hasChanges { try? self.writeContext.save() }
         }
-        try? viewContext.save()
     }
     
     func fetchObject<T: NSManagedObject>(objectId: NSManagedObjectID) -> T? {

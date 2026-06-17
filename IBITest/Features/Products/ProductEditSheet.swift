@@ -7,21 +7,26 @@ import SwiftUI
 import CoreData
 
 struct ProductEditSheet: View {
-    let product: any IdentifiableProductInfo
+    let product: ProductItem?
     let repository: ProductRepository
+    
+    let fieldTitle = "title"
+    let fieldCategory = "category"
+    let fieldPrice = "Price"
+    let fieldDescription = "description"
+    let fieldThumbnail = "thumbnail"
+    let fieldImages = "imageURL"
+    let fieldBrand = "brand"
     
     @State var isSaving: Bool = false
 
     @Environment(\.dismiss) private var dismiss
 
-    
     @StateObject var formManager = FormManager()
-    var updateCallback: DualValueReceiver<Bool, NSManagedObjectID?>?
 
-    init(product: any IdentifiableProductInfo, repository: ProductRepository, callback: DualValueReceiver<Bool, NSManagedObjectID?>? = nil) {
+    init(product: ProductItem?, repository: ProductRepository) {
         self.product = product
         self.repository = repository
-        self.updateCallback = callback
     }
 
     var body: some View {
@@ -45,14 +50,6 @@ struct ProductEditSheet: View {
             }
         }
     }
-    
-    let fieldTitle = "title"
-    let fieldCategory = "category"
-    let fieldPrice = "Price"
-    let fieldDescription = "description"
-    let fieldThumbnail = "thumbnail"
-    let fieldImages = "imageURL"
-    let fieldBrand = "brand"
     
     private var formInformation: some View {
         ScrollView {
@@ -118,13 +115,13 @@ struct ProductEditSheet: View {
         .environmentObject(formManager)
         .onAppear {
             formManager.usingDefaultValues(values: [
-                fieldTitle: product.itemTitle ?? "",
-                fieldCategory: product.itemCategory ?? "",
-                fieldPrice: String(format: "%.2f", product.itemPrice),
-                fieldDescription: product.itemDescription ?? "",
-                fieldBrand: product.itemBrand ?? "",
-                fieldThumbnail: product.itemThumbnail ?? "",
-                fieldImages: product.itemImages?.joined(separator: ",") ?? ""
+                fieldTitle: product?.itemTitle ?? "",
+                fieldCategory: product?.itemCategory ?? "",
+                fieldPrice: String(format: "%.2f", product?.itemPrice ?? "0.0"),
+                fieldDescription: product?.itemDescription ?? "",
+                fieldBrand: product?.itemBrand ?? "",
+                fieldThumbnail: product?.itemThumbnail ?? "",
+                fieldImages: product?.itemImages?.joined(separator: ",") ?? ""
             ])
         }
     }
@@ -136,8 +133,8 @@ struct ProductEditSheet: View {
         guard formManager.isValid(), let price = Double(formManager.getValue(fieldName: fieldPrice) ?? "0") else { return }
         
         isSaving = true
-        await repository.updateProduct(
-            objectId: product.objectIdentifier,
+        await repository.updateOrInsertProduct(
+            objectId: product?.objectIdentifier,
             title: formManager.getValue(fieldName: fieldTitle)?.trimmed ?? "",
             description: formManager.getValue(fieldName: fieldDescription)?.trimmed ?? "",
             price: price,
@@ -152,7 +149,6 @@ struct ProductEditSheet: View {
             DispatchQueue.main.async { cont.resume() }
         }
         isSaving = false
-        updateCallback?(true, product.objectIdentifier)
         dismiss()
     }
 }

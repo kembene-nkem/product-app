@@ -11,7 +11,7 @@ class ProductListViewModel: NSObject, ObservableObject {
 
     // MARK: - Published outputs
 
-    @Published private(set) var displayedProducts: [any ProductInfo] = []
+    @Published private(set) var displayedProducts: [ProductItem] = []
     @Published var filterOptions = ProductFilterOptions()
     @Published var searchQuery: String = ""
     @Published private(set) var isLoading = false

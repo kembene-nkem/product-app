@@ -4,9 +4,10 @@
 //
 
 import SwiftUI
+import CoreData
 
 struct ProductDetailView: View {
-    @State var product: any ProductInfo
+    @ObservedObject var product: ProductItem
     let repository: ProductRepository
 
     @State private var isFavourited: Bool
@@ -14,9 +15,9 @@ struct ProductDetailView: View {
     @State private var pendingUnfavourite: Task<Void, Never>?
     @State private var showEditSheet = false
 
-    init(product: any ProductInfo, repository: ProductRepository) {
+    init(product: ProductItem, repository: ProductRepository) {
         self.repository = repository
-        _product = State(initialValue: product)
+        self.product = product
         _isFavourited = State(initialValue: product.itemIsFavorited)
     }
 
@@ -59,10 +60,8 @@ struct ProductDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 4) {
-                    if product is any IdentifiableProductInfo {
-                        Button { showEditSheet = true } label: {
-                            Image(systemName: "pencil")
-                        }
+                    Button { showEditSheet = true } label: {
+                        Image(systemName: "pencil")
                     }
                     Button { handleFavouriteTapped() } label: {
                         Image(systemName: isFavourited ? "heart.fill" : "heart")
@@ -72,19 +71,13 @@ struct ProductDetailView: View {
             }
         }
         .sheet(isPresented: $showEditSheet) {
-            if let identifiable = product as? any IdentifiableProductInfo {
-                ProductEditSheet(product: identifiable, repository: repository) { done, id in
-                    if done, let id, let updated = repository.fetchObject(objectId: id) as? ProductInfo {
-                        product = updated
-                    }
-                }
-            }
+            ProductEditSheet(product: product, repository: repository)
         }
         .onDisappear {
             // Commit a pending unfavourite immediately rather than leaving it dangling.
-            if let pending = pendingUnfavourite, !pending.isCancelled, let id = (product as? IdentifiableProductInfo)?.objectIdentifier {
+            if let pending = pendingUnfavourite, !pending.isCancelled {
                 pending.cancel()
-                Task { await repository.setFavourite(false, forProductId: id) }
+                Task { await repository.setFavourite(false, forProductId: product.objectID) }
             }
         }
     }
@@ -101,8 +94,8 @@ struct ProductDetailView: View {
             pendingUnfavourite = Task { @MainActor in
                 
                 try? await Task.sleep(for: .seconds(4))
-                guard !Task.isCancelled, let id = (product as? IdentifiableProductInfo)?.objectIdentifier else { return }
-                await repository.setFavourite(false, forProductId: id)
+                guard !Task.isCancelled else { return }
+                await repository.setFavourite(false, forProductId: product.objectID)
                 withAnimation(.spring(response: 0.35)) { showUndoSnackbar = false }
 
             }
@@ -113,9 +106,7 @@ struct ProductDetailView: View {
                 isFavourited = true
                 showUndoSnackbar = false
             }
-            if let id = (product as? IdentifiableProductInfo)?.objectIdentifier {
-                Task { await repository.setFavourite(true, forProductId: id) }
-            }
+            Task { await repository.setFavourite(true, forProductId: product.objectID) }
         }
     }
 

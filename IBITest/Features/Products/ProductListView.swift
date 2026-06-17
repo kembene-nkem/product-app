@@ -75,7 +75,7 @@ struct ProductListView: View {
 
     private var productList: some View {
         List {
-            ForEach(viewModel.displayedProducts, id: \.itemIdentifier) { product in
+            ForEach(viewModel.displayedProducts, id: \.id) { product in
                 NavigationLink {
                     ProductDetailView(product: product, repository: viewModel.repository)
                         .onAppear {

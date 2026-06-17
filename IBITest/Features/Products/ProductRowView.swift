@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct ProductRowView: View {
-    let product: any ProductInfo
+    @ObservedObject var product: ProductItem
 
     var body: some View {
         HStack(spacing: 12) {
@@ -32,9 +32,15 @@ struct ProductRowView: View {
                 }
 
                 HStack {
-                    Text(product.itemPrice, format: .currency(code: "USD"))
-                        .font(.subheadline)
-                        .foregroundStyle(.tint)
+                    HStack {
+                        Text(product.itemPrice, format: .currency(code: "USD"))
+                            .font(.subheadline)
+                            .foregroundStyle(.tint)
+                        if product.isFavorited {
+                            Image(systemName: "heart.fill")
+                                .foregroundStyle(.pink)
+                        }
+                    }
 
                     Spacer()
 
