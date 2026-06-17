@@ -71,7 +71,7 @@ class AuthManager: ObservableObject {
     func login(email: String, password: String) async {
         errorMessage = nil
         isLoading = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             let user = TestUserCombination(username: email, password: password)
             if self.allowedUsers.contains(user) {
                 Task {@MainActor in
@@ -88,7 +88,7 @@ class AuthManager: ObservableObject {
     func loginWithBiometrics() {
         biometricLogin.authenticateUser(prompt: "Login") { result in
             self.isLoading = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                 self.isLoading = false
                 switch result {
                 case .success(let success):

@@ -30,6 +30,17 @@ struct SettingsView: View {
                         )
                     }
                 }
+                
+                if let type = auth.biometricType, type != .none {
+                    Section("Biometrics Login") {
+                        Toggle(isOn: $appSettings.biometrics) {
+                            Label(
+                                "Login with Biometrics",
+                                systemImage: type.imageName
+                            )
+                        }
+                    }
+                }
 
                 Section {
                     Button(role: .destructive) {

@@ -116,13 +116,16 @@ struct LoginView: View {
         Button {
             doLogin()
         } label: {
-            if auth.isLoading {
-                ProgressView()
-                    .tint(.white)
-                    .frame(maxWidth: .infinity)
-            } else {
+            ZStack {
                 Text("Sign In")
                     .frame(maxWidth: .infinity)
+                if auth.isLoading {
+                    HStack {
+                        Spacer()
+                        WaveformLoadingView()
+                            .frame(width: 20, height: 20)
+                    }
+                }
             }
         }
         .buttonStyle(.borderedProminent)
@@ -152,16 +155,7 @@ struct LoginView: View {
     }
     
     func getImageForBiometric(type: BiometricType) -> String {
-        switch type {
-        case .facial:
-            return "faceid"
-        case .optical:
-            return "opticid"
-        case .fingerprint:
-            return "touchid"
-        default:
-            return ""
-        }
+        type.imageName
     }
 }
 

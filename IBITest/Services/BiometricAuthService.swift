@@ -17,6 +17,19 @@ enum BiometricType {
     case fingerprint
     case optical
     case none
+    
+    var imageName: String {
+        switch self {
+        case .facial:
+            return "faceid"
+        case .optical:
+            return "opticid"
+        case .fingerprint:
+            return "touchid"
+        default:
+            return ""
+        }
+    }
 }
 
 enum BiometricPurpose: String {
