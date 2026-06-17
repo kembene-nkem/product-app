@@ -7,3 +7,4 @@
 
 typealias EmptyCallback = () -> Void
 typealias ValueProvider<T> = () -> T
+typealias DualValueReceiver<T, Y> = (_: T, _: Y) -> Void

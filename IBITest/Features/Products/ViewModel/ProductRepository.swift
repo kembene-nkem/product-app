@@ -79,6 +79,10 @@ class ProductRepository {
         }
         try? viewContext.save()
     }
+    
+    func fetchObject<T: NSManagedObject>(objectId: NSManagedObjectID) -> T? {
+        (try? self.viewContext.existingObject(with: objectId)) as? T
+    }
 
     /// Toggles the favourite flag for a single product on the background queue.
     func setFavourite(_ favourited: Bool, forProductId objectId: NSManagedObjectID) async {

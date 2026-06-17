@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct ProductDetailView: View {
-    let product: any ProductInfo
+    @State var product: any ProductInfo
     let repository: ProductRepository
 
     @State private var isFavourited: Bool
@@ -15,8 +15,8 @@ struct ProductDetailView: View {
     @State private var showEditSheet = false
 
     init(product: any ProductInfo, repository: ProductRepository) {
-        self.product = product
         self.repository = repository
+        _product = State(initialValue: product)
         _isFavourited = State(initialValue: product.itemIsFavorited)
     }
 
@@ -73,7 +73,11 @@ struct ProductDetailView: View {
         }
         .sheet(isPresented: $showEditSheet) {
             if let identifiable = product as? any IdentifiableProductInfo {
-                ProductEditSheet(product: identifiable, repository: repository)
+                ProductEditSheet(product: identifiable, repository: repository) { done, id in
+                    if done, let id, let updated = repository.fetchObject(objectId: id) as? ProductInfo {
+                        product = updated
+                    }
+                }
             }
         }
         .onDisappear {

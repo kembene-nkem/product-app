@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import CoreData
 
 struct ProductEditSheet: View {
     let product: any IdentifiableProductInfo
@@ -15,10 +16,12 @@ struct ProductEditSheet: View {
 
     
     @StateObject var formManager = FormManager()
+    var updateCallback: DualValueReceiver<Bool, NSManagedObjectID?>?
 
-    init(product: any IdentifiableProductInfo, repository: ProductRepository) {
+    init(product: any IdentifiableProductInfo, repository: ProductRepository, callback: DualValueReceiver<Bool, NSManagedObjectID?>? = nil) {
         self.product = product
         self.repository = repository
+        self.updateCallback = callback
     }
 
     var body: some View {
@@ -149,6 +152,7 @@ struct ProductEditSheet: View {
             DispatchQueue.main.async { cont.resume() }
         }
         isSaving = false
+        updateCallback?(true, product.objectIdentifier)
         dismiss()
     }
 }
