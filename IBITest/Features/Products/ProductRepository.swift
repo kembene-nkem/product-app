@@ -14,15 +14,39 @@ class ProductRepository {
 
     // MARK: - FRC
 
-    func makeFetchedResultsController() -> NSFetchedResultsController<ProductItem> {
+    func makeFetchedResultsController(
+        predicate: NSPredicate? = nil,
+        sortDescriptors: [NSSortDescriptor] = [NSSortDescriptor(keyPath: \ProductItem.remoteId, ascending: true)],
+        fetchBatchSize: Int = 20
+    ) -> NSFetchedResultsController<ProductItem> {
         let request = ProductItem.fetchRequest()
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \ProductItem.remoteId, ascending: true)]
+        request.predicate = predicate
+        request.sortDescriptors = sortDescriptors
+        request.fetchBatchSize = fetchBatchSize
         return NSFetchedResultsController(
             fetchRequest: request,
             managedObjectContext: context,
             sectionNameKeyPath: nil,
             cacheName: nil
         )
+    }
+
+    // MARK: - Queries
+
+    /// Total number of stored products (unfiltered) — used for pagination.
+    func storedProductCount() -> Int {
+        (try? context.count(for: ProductItem.fetchRequest())) ?? 0
+    }
+
+    /// Distinct categories via a single SQLite SELECT DISTINCT query.
+    func fetchDistinctCategories() -> [String] {
+        let request = NSFetchRequest<NSDictionary>(entityName: "ProductItem")
+        request.resultType = .dictionaryResultType
+        request.returnsDistinctResults = true
+        request.propertiesToFetch = ["category"]
+        request.predicate = NSPredicate(format: "category != nil")
+        let rows = (try? context.fetch(request)) ?? []
+        return rows.compactMap { $0["category"] as? String }.sorted()
     }
 
     // MARK: - Upsert

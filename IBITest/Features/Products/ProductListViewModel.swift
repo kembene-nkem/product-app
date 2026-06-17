@@ -7,7 +7,6 @@ import Foundation
 import Combine
 import CoreData
 
-//@MainActor
 class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControllerDelegate {
 
     // MARK: - Published outputs
@@ -19,12 +18,14 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
     @Published private(set) var isLoadingMore = false
     @Published private(set) var errorMessage: String?
 
-    // MARK: - Internal state
+    // MARK: - Core Data
 
-    @Published private var allProducts: [any ProductInfo] = []
     private var frc: NSFetchedResultsController<ProductItem>!
+    private let repository: ProductRepository
 
-    /// Persisted so `hasMore` survives app restarts without a full re-fetch.
+    // MARK: - Pagination
+
+    /// Total items on the remote server, persisted across restarts.
     private var totalItems: Int {
         get { UserDefaults.standard.integer(forKey: "com.ibitest.products.totalItems") }
         set { UserDefaults.standard.set(newValue, forKey: "com.ibitest.products.totalItems") }
@@ -32,27 +33,24 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
 
     private let pageSize = 10
     private let service: ProductService
-    private let repository: ProductRepository
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Derived
 
-    var hasMore: Bool { allProducts.count < totalItems }
+    /// Uses the unfiltered DB count so pagination is not affected by active filters.
+    var hasMore: Bool { repository.storedProductCount() < totalItems }
 
-    /// Next page index derived from the number of items already in Core Data,
-    /// so pagination resumes correctly after app restarts.
-    private var nextPage: Int { allProducts.count / pageSize }
+    private var nextPage: Int { repository.storedProductCount() / pageSize }
 
     var isInSearchMode: Bool {
         !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    var availableCategories: [String] {
-        Array(Set(allProducts.compactMap(\.itemCategory))).sorted()
-    }
+    var availableCategories: [String] { repository.fetchDistinctCategories() }
 
+    /// True when Core Data has products but the current predicate returns nothing.
     var isFilteredEmpty: Bool {
-        !allProducts.isEmpty && displayedProducts.isEmpty
+        totalItems > 0 && !isLoading && displayedProducts.isEmpty
     }
 
     // MARK: - Init
@@ -64,44 +62,56 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
         self.service = service
         self.repository = ProductRepository(context: context)
         super.init()
-        setupPipeline()
         setupFRC()
+        setupReactivity()
     }
 
-    private func setupPipeline() {
-        Publishers.CombineLatest3($allProducts, $searchQuery, $filterOptions)
-            .map { products, query, options in
-                var result = products
-                let term = query.trimmingCharacters(in: .whitespaces).lowercased()
-                if !term.isEmpty {
-                    result = result.filter { p in
-                        (p.itemTitle?.lowercased().contains(term) ?? false) ||
-                        (p.itemBrand?.lowercased().contains(term) ?? false) ||
-                        (p.itemCategory?.lowercased().contains(term) ?? false) ||
-                        (p.itemDescription?.lowercased().contains(term) ?? false)
-                    }
-                }
-                return ProductListViewModel.applyFiltersAndSort(to: result, options: options)
-            }
-            .receive(on: DispatchQueue.main)
-            .assign(to: &$displayedProducts)
-    }
+    // MARK: - FRC Setup
 
     private func setupFRC() {
         frc = repository.makeFetchedResultsController()
         frc.delegate = self
         try? frc.performFetch()
-        allProducts = frc.fetchedObjects ?? []
+        displayedProducts = frc.fetchedObjects ?? []
+    }
+
+    /// Rebuilds the FRC predicate and sort descriptors from current state,
+    /// then re-performs the fetch. SQLite does the heavy lifting.
+    private func updateFetchRequest(filter: ProductFilterOptions?, search: String?) {
+        frc.fetchRequest.predicate = buildPredicate(filter: filter, search: search)
+        frc.fetchRequest.sortDescriptors = buildSortDescriptors(filter: filter)
+        try? frc.performFetch()
+        displayedProducts = frc.fetchedObjects ?? []
+    }
+
+    // MARK: - Reactivity
+
+    private func setupReactivity() {
+        // Debounce search so we don't re-query SQLite on every keystroke.
+        $searchQuery
+            .debounce(for: .milliseconds(200), scheduler: DispatchQueue.main)
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] val in
+                self?.updateFetchRequest(filter: nil, search: val)
+            }
+            .store(in: &cancellables)
+
+        $filterOptions
+            .dropFirst()
+            .sink { [weak self] val in
+                self?.updateFetchRequest(filter: val, search: nil)
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - NSFetchedResultsControllerDelegate
 
-    nonisolated func controllerDidChangeContent(
+    /// Called by Core Data when the store changes (e.g. after a network sync).
+    func controllerDidChangeContent(
         _ controller: NSFetchedResultsController<NSFetchRequestResult>
     ) {
-        Task { @MainActor [weak self] in
-            self?.allProducts = (controller.fetchedObjects as? [ProductItem]) ?? []
-        }
+        displayedProducts = (controller.fetchedObjects as? [ProductItem]) ?? []
     }
 
     // MARK: - Network → Core Data
@@ -115,8 +125,7 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
             totalItems = result.total
             repository.sync(from: result.products)
         } catch {
-            // Only surface the error when there is nothing cached to show.
-            if allProducts.isEmpty {
+            if displayedProducts.isEmpty {
                 errorMessage = error.localizedDescription
             }
         }
@@ -134,31 +143,50 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
         isLoadingMore = false
     }
 
-    // MARK: - Filter & Sort
+    // MARK: - Predicate Builder
 
-    private static func applyFiltersAndSort(
-        to products: [any ProductInfo],
-        options: ProductFilterOptions
-    ) -> [any ProductInfo] {
-        var result = products
+    private func buildPredicate(filter: ProductFilterOptions?, search: String?) -> NSPredicate? {
+        let filterOptions = filter ?? self.filterOptions
+        var parts: [NSPredicate] = []
 
-        if let cat = options.selectedCategory {
-            result = result.filter { $0.itemCategory == cat }
-        }
-        if options.minRating > 0 {
-            result = result.filter { $0.itemRating >= options.minRating }
-        }
-
-        switch options.sortOrder {
-        case .default:       break
-        case .priceLowHigh:  result.sort { $0.itemPrice < $1.itemPrice }
-        case .priceHighLow:  result.sort { $0.itemPrice > $1.itemPrice }
-        case .ratingHighLow: result.sort { $0.itemRating > $1.itemRating }
-        case .ratingLowHigh: result.sort { $0.itemRating < $1.itemRating }
-        case .titleAZ:       result.sort { ($0.itemTitle ?? "") < ($1.itemTitle ?? "") }
-        case .titleZA:       result.sort { ($0.itemTitle ?? "") > ($1.itemTitle ?? "") }
+        let term = (search ?? searchQuery).trimmingCharacters(in: .whitespaces)
+        if !term.isEmpty {
+            parts.append(NSPredicate(
+                format: "title CONTAINS[cd] %@ OR brand CONTAINS[cd] %@ OR category CONTAINS[cd] %@ OR productDescription CONTAINS[cd] %@",
+                term, term, term, term
+            ))
         }
 
-        return result
+        if let cat = filterOptions.selectedCategory {
+            parts.append(NSPredicate(format: "category == %@", cat))
+        }
+
+        if filterOptions.minRating > 0 {
+            parts.append(NSPredicate(format: "rating >= %lf", filterOptions.minRating))
+        }
+
+        return parts.isEmpty ? nil : NSCompoundPredicate(andPredicateWithSubpredicates: parts)
+    }
+
+    // MARK: - Sort Descriptor Builder
+
+    private func buildSortDescriptors(filter: ProductFilterOptions?) -> [NSSortDescriptor] {
+        let sort = filter?.sortOrder ?? filterOptions.sortOrder
+        switch sort {
+        case .default:
+            return [NSSortDescriptor(keyPath: \ProductItem.remoteId,  ascending: true)]
+        case .priceLowHigh:
+            return [NSSortDescriptor(keyPath: \ProductItem.price,     ascending: true)]
+        case .priceHighLow:
+            return [NSSortDescriptor(keyPath: \ProductItem.price,     ascending: false)]
+        case .ratingHighLow:
+            return [NSSortDescriptor(keyPath: \ProductItem.rating,    ascending: false)]
+        case .ratingLowHigh:
+            return [NSSortDescriptor(keyPath: \ProductItem.rating,    ascending: true)]
+        case .titleAZ:
+            return [NSSortDescriptor(keyPath: \ProductItem.title,     ascending: true)]
+        case .titleZA:
+            return [NSSortDescriptor(keyPath: \ProductItem.title,     ascending: false)]
+        }
     }
 }
