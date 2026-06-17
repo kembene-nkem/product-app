@@ -2,13 +2,10 @@
 //  EnvironmentValues.swift
 //  IBITest
 //
-//  Created by Kembene Nkem on 16/06/2026.
-//
 
 import SwiftUI
 
 private struct IBIFormFieldName: EnvironmentKey {
-    // 1
   static let defaultValue: String = ""
 }
 

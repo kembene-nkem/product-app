@@ -2,8 +2,6 @@
 //  NetworkingService.swift
 //  IBITest
 //
-//  Created by Kembene Nkem on 16/06/2026.
-//
 
 import Foundation
 

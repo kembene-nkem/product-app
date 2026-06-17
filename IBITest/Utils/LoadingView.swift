@@ -2,8 +2,6 @@
 //  LoadingView.swift
 //  IBITest
 //
-//  Created by Kembene Nkem on 17/06/2026.
-//
 
 import UIKit
 import SwiftUI
