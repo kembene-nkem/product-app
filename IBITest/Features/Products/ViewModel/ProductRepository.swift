@@ -90,6 +90,14 @@ class ProductRepository {
         (try? self.viewContext.existingObject(with: objectId)) as? T
     }
 
+    func delete(objectId: NSManagedObjectID) async {
+        await writeContext.perform {
+            guard let item = try? self.writeContext.existingObject(with: objectId) else { return }
+            self.writeContext.delete(item)
+            if self.writeContext.hasChanges { try? self.writeContext.save() }
+        }
+    }
+
     /// Toggles the favourite flag for a single product on the background queue.
     func setFavourite(_ favourited: Bool, forProductId objectId: NSManagedObjectID) async {
         await writeContext.perform {

@@ -101,6 +101,12 @@ struct ProductListView: View {
                     }
                 }
             }
+            .onDelete { indexSet in
+                for index in indexSet {
+                    let product = viewModel.displayedProducts[index]
+                    Task { await viewModel.repository.delete(objectId: product.objectID) }
+                }
+            }
 
             if viewModel.isLoadingMore {
                 HStack {

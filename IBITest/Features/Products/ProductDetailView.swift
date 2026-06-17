@@ -14,6 +14,9 @@ struct ProductDetailView: View {
     @State private var showUndoSnackbar = false
     @State private var pendingUnfavourite: Task<Void, Never>?
     @State private var showEditSheet = false
+    @State private var showDeleteConfirmation = false
+
+    @Environment(\.dismiss) private var dismiss
 
     init(product: ProductItem, repository: ProductRepository) {
         self.repository = repository
@@ -60,6 +63,9 @@ struct ProductDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 4) {
+                    Button { showDeleteConfirmation = true } label: {
+                        Image(systemName: "trash")
+                    }
                     Button { showEditSheet = true } label: {
                         Image(systemName: "pencil")
                     }
@@ -72,6 +78,17 @@ struct ProductDetailView: View {
         }
         .sheet(isPresented: $showEditSheet) {
             ProductEditSheet(product: product, repository: repository)
+        }
+        .alert("Delete Product?", isPresented: $showDeleteConfirmation) {
+            Button("Delete", role: .destructive) {
+                Task {
+                    await repository.delete(objectId: product.objectID)
+                    dismiss()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This cannot be undone.")
         }
         .onDisappear {
             // Commit a pending unfavourite immediately rather than leaving it dangling.
