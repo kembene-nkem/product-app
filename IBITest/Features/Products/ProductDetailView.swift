@@ -12,6 +12,7 @@ struct ProductDetailView: View {
     @State private var isFavourited: Bool
     @State private var showUndoSnackbar = false
     @State private var pendingUnfavourite: Task<Void, Never>?
+    @State private var showEditSheet = false
 
     init(product: any ProductInfo, repository: ProductRepository) {
         self.product = product
@@ -57,11 +58,22 @@ struct ProductDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { handleFavouriteTapped() } label: {
-                    Image(systemName: isFavourited ? "heart.fill" : "heart")
-                        .foregroundStyle(isFavourited ? .pink : .primary)
-//                        .contentTransition(.symbolEffect(.automatic))
+                HStack(spacing: 4) {
+                    if product is any IdentifiableProductInfo {
+                        Button { showEditSheet = true } label: {
+                            Image(systemName: "pencil")
+                        }
+                    }
+                    Button { handleFavouriteTapped() } label: {
+                        Image(systemName: isFavourited ? "heart.fill" : "heart")
+                            .foregroundStyle(isFavourited ? .pink : .primary)
+                    }
                 }
+            }
+        }
+        .sheet(isPresented: $showEditSheet) {
+            if let identifiable = product as? any IdentifiableProductInfo {
+                ProductEditSheet(product: identifiable, repository: repository)
             }
         }
         .onDisappear {

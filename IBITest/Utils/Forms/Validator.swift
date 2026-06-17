@@ -22,6 +22,45 @@ public struct Validator {
             $0.trimmingCharacters(in: .whitespaces).isEmpty ? message : nil
         }
     }
+    
+    public static func link(message: String = "Enter a valid URL") -> Validator {
+        Validator(id: "link") {
+            guard let url = URL(string: $0), url.scheme != nil, url.host() != nil else {
+                return message
+            }
+            return nil
+        }
+    }
+    
+    public static func greaterThan(value: Double, message: String? = nil) -> Validator {
+        Validator(id: "greaterThan") {
+            guard let number = Double($0), number > value else {
+                return message ?? "\($0) must be greater than \(value)"
+            }
+            return nil
+        }
+    }
+    
+    public static func isNumeric(message: String? = nil) -> Validator {
+        Validator(id: "isNumeric") {
+            guard let number = Double($0) else {
+                return message ?? "\($0) must be a number"
+            }
+            return nil
+        }
+    }
+    
+    public static func multipleLinks(message: String? = nil , separator: String = ",") -> Validator {
+        Validator(id: "multipleLinks") {
+            for item in $0.split(separator: separator) {
+                let value = item.trimmingCharacters(in: .whitespaces)
+                guard let url = URL(string: value), url.scheme != nil, url.host() != nil else {
+                    return message ?? "Contains invalid valid URL \(value)"
+                }
+            }
+            return nil
+        }
+    }
 
     public static func minLength(_ n: Int, message: String? = nil) -> Validator {
         Validator(id: "minLength_\(n)") {

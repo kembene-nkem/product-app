@@ -81,7 +81,6 @@ struct LoginView: View {
                     )
                     .textContentType(.password)
             }
-            
         }
     }
     

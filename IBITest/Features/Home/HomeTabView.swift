@@ -13,16 +13,19 @@ struct HomeTabView: View {
     @State private var selectedTab: HomeTab = .home
     @State var tabBarBottom: CGFloat = 0
     @State var inListingPage: Bool?
+    @State var showTabBar = true
     
     var body: some View {
         GeometryReader { proxy in
             ZStack {
                 selectedContent
-                VStack {
-                    Spacer()
-                    CustomTabBar(selectedTab: $selectedTab)
+                if showTabBar {
+                    VStack {
+                        Spacer()
+                        CustomTabBar(selectedTab: $selectedTab)
+                    }
+                    .padding(.bottom, tabBarBottom)
                 }
-                .padding(.bottom, tabBarBottom)
             }
             .animation(.easeInOut(duration: 0.2), value: tabBarBottom)
             .onChange(of: selectedTab) { newValue in
@@ -31,10 +34,12 @@ struct HomeTabView: View {
             .onChange(of: inListingPage, perform: { newValue in
                 if selectedTab == .home {
                     if inListingPage == true {
-                        tabBarSpacing(proxy.safeAreaInsets.bottom)
+                        showTabBar = true
                     } else {
-                        tabBarBottom = 0
+                        showTabBar = false
                     }
+                } else {
+                    showTabBar = true
                 }
             })
             .onAppear {

@@ -55,6 +55,31 @@ class ProductRepository {
 
     // MARK: - Upsert
 
+    /// Persists user-facing edits for a single product on the background queue.
+    func updateProduct(
+        objectId: NSManagedObjectID,
+        title: String,
+        description: String,
+        price: Double,
+        category: String?,
+        thumbnail: String?,
+        images: String?,
+        brand: String?
+    ) async {
+        await writeContext.perform {
+            guard let item = try? self.writeContext.existingObject(with: objectId) as? ProductItem else { return }
+            item.title = title
+            item.productDescription = description
+            item.price = price
+            item.thumbnail = thumbnail
+            item.images = images?.split(separator: ",").map{ "\($0)" }
+            item.brand = brand
+            item.category = category
+            if self.writeContext.hasChanges { try? self.writeContext.save() }
+        }
+        try? viewContext.save()
+    }
+
     /// Toggles the favourite flag for a single product on the background queue.
     func setFavourite(_ favourited: Bool, forProductId objectId: NSManagedObjectID) async {
         await writeContext.perform {
