@@ -8,19 +8,47 @@
 
     },
     "(%lld)" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(%lld)"
+          }
+        }
+      }
     },
     "%.0f+ ★" : {
 
     },
     "%lld" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        }
+      }
     },
     "All Categories" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כל הקטגוריות"
+          }
+        }
+      }
     },
     "Any" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כֹּל"
+          }
+        }
+      }
     },
     "Appearance" : {
       "localizations" : {
@@ -33,7 +61,14 @@
       }
     },
     "Category" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קָטֵגוֹרִיָה"
+          }
+        }
+      }
     },
     "Dark Mode" : {
       "localizations" : {
@@ -45,11 +80,36 @@
         }
       }
     },
+    "Default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בְּרִירַת מֶחדָל"
+          }
+        }
+      }
+    },
     "Description" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תֵאוּר"
+          }
+        }
+      }
     },
     "Done" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נַעֲשָׂה"
+          }
+        }
+      }
     },
     "Email Address" : {
       "localizations" : {
@@ -62,7 +122,14 @@
       }
     },
     "Filter & Sort" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סינון ומיון"
+          }
+        }
+      }
     },
     "Home" : {
       "localizations" : {
@@ -116,13 +183,34 @@
       }
     },
     "Minimum Rating" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דירוג מינימום"
+          }
+        }
+      }
     },
     "No products match your filters" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין מוצרים התואמים את המסננים שלך"
+          }
+        }
+      }
     },
     "No results for \"%@\"" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין תוצאות עבור \"%@\""
+          }
+        }
+      }
     },
     "Password" : {
       "localizations" : {
@@ -134,29 +222,129 @@
         }
       }
     },
+    "Price: High → Low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחיר: גבוה → נמוך"
+          }
+        }
+      }
+    },
+    "Price: Low → High" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מחיר: נמוך → גבוה"
+          }
+        }
+      }
+    },
     "ProductFeed" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עדכון מוצר"
+          }
+        }
+      }
     },
     "Products" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מוצרים"
+          }
+        }
+      }
     },
     "Rating" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דֵרוּג"
+          }
+        }
+      }
+    },
+    "Rating: High → Low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דירוג: גבוה → נמוך"
+          }
+        }
+      }
+    },
+    "Rating: Low → High" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דירוג: נמוך → גבוה"
+          }
+        }
+      }
     },
     "Reset All Filters" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אפס את כל המסננים"
+          }
+        }
+      }
     },
     "Reset Filters" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אפס מסננים"
+          }
+        }
+      }
     },
     "Retry" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נסה שוב"
+          }
+        }
+      }
     },
     "Reviews" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביקורות"
+          }
+        }
+      }
     },
     "Search products…" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חפש מוצרים..."
+          }
+        }
+      }
     },
     "Settings" : {
       "localizations" : {
@@ -168,8 +356,7 @@
         }
       }
     },
-    "Sign in" : {
-      "extractionState" : "stale",
+    "Sign In" : {
       "localizations" : {
         "he" : {
           "stringUnit" : {
@@ -179,20 +366,67 @@
         }
       }
     },
-    "Sign In" : {
-
-    },
     "Sign in to continue" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היכנס כדי להמשיך"
+          }
+        }
+      }
     },
     "Sort By" : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מיין לפי"
+          }
+        }
+      }
+    },
+    "Title: A → Z" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כותרת: א' → ת'"
+          }
+        }
+      }
+    },
+    "Title: Z → A" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כותרת: ת → א"
+          }
+        }
+      }
     },
     "Try a different search term or clear your filters." : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נסה מונח חיפוש אחר או נקה את המסננים שלך."
+          }
+        }
+      }
     },
     "Try adjusting or resetting your filters." : {
-
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נסה להתאים או לאפס את המסננים שלך."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

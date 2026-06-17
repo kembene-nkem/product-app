@@ -31,6 +31,7 @@ struct ProductFilterSheet: View {
             }
         }
     }
+    
 
     // MARK: - Sort
 
@@ -44,7 +45,7 @@ struct ProductFilterSheet: View {
                         Image(systemName: order.icon)
                             .frame(width: 20)
                             .foregroundStyle(.secondary)
-                        Text(order.rawValue)
+                        Text(LocalizedStringKey(order.rawValue))
                             .foregroundStyle(.primary)
                         Spacer()
                         if options.sortOrder == order {

@@ -101,6 +101,7 @@ class AuthManager: ObservableObject {
         }
     }
     
+    /// Turns on or off biometrics login
     func toggleBiometrics(state: Bool) {
         if state {
             if let username = lastLoggedInUser {
