@@ -65,7 +65,8 @@ extension ProductItem: ProductInfo {
     }
     
     var itemReviews: [any ReviewInfo]? {
-        nil
+        guard let review = self.reviews else { return nil }
+        return [review]
     }
 }
 

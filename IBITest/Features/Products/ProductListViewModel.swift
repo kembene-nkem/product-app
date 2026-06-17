@@ -5,9 +5,10 @@
 
 import Foundation
 import Combine
+import CoreData
 
-@MainActor
-class ProductListViewModel: ObservableObject {
+//@MainActor
+class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControllerDelegate {
 
     // MARK: - Published outputs
 
@@ -21,17 +22,26 @@ class ProductListViewModel: ObservableObject {
     // MARK: - Internal state
 
     @Published private var allProducts: [any ProductInfo] = []
+    private var frc: NSFetchedResultsController<ProductItem>!
 
-    private var currentPage = 0
-    private var totalItems = 0
+    /// Persisted so `hasMore` survives app restarts without a full re-fetch.
+    private var totalItems: Int {
+        get { UserDefaults.standard.integer(forKey: "com.ibitest.products.totalItems") }
+        set { UserDefaults.standard.set(newValue, forKey: "com.ibitest.products.totalItems") }
+    }
 
     private let pageSize = 10
     private let service: ProductService
+    private let repository: ProductRepository
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Derived
 
     var hasMore: Bool { allProducts.count < totalItems }
+
+    /// Next page index derived from the number of items already in Core Data,
+    /// so pagination resumes correctly after app restarts.
+    private var nextPage: Int { allProducts.count / pageSize }
 
     var isInSearchMode: Bool {
         !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
@@ -41,21 +51,27 @@ class ProductListViewModel: ObservableObject {
         Array(Set(allProducts.compactMap(\.itemCategory))).sorted()
     }
 
-    /// True when products are loaded but the current search + filter combination yields nothing.
     var isFilteredEmpty: Bool {
         !allProducts.isEmpty && displayedProducts.isEmpty
     }
 
     // MARK: - Init
 
-    init(service: ProductService) {
+    init(
+        service: ProductService,
+        context: NSManagedObjectContext = PersistenceController.shared.container.viewContext
+    ) {
         self.service = service
+        self.repository = ProductRepository(context: context)
+        super.init()
+        setupPipeline()
+        setupFRC()
+    }
 
+    private func setupPipeline() {
         Publishers.CombineLatest3($allProducts, $searchQuery, $filterOptions)
             .map { products, query, options in
                 var result = products
-
-                // Local search across title, brand, category and description
                 let term = query.trimmingCharacters(in: .whitespaces).lowercased()
                 if !term.isEmpty {
                     result = result.filter { p in
@@ -65,26 +81,44 @@ class ProductListViewModel: ObservableObject {
                         (p.itemDescription?.lowercased().contains(term) ?? false)
                     }
                 }
-
                 return ProductListViewModel.applyFiltersAndSort(to: result, options: options)
             }
             .receive(on: DispatchQueue.main)
             .assign(to: &$displayedProducts)
     }
 
-    // MARK: - Load
+    private func setupFRC() {
+        frc = repository.makeFetchedResultsController()
+        frc.delegate = self
+        try? frc.performFetch()
+        allProducts = frc.fetchedObjects ?? []
+    }
+
+    // MARK: - NSFetchedResultsControllerDelegate
+
+    nonisolated func controllerDidChangeContent(
+        _ controller: NSFetchedResultsController<NSFetchRequestResult>
+    ) {
+        Task { @MainActor [weak self] in
+            self?.allProducts = (controller.fetchedObjects as? [ProductItem]) ?? []
+        }
+    }
+
+    // MARK: - Network → Core Data
 
     func loadProducts() async {
         guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
-        currentPage = 0
         do {
             let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: 0)
-            allProducts = result.products
             totalItems = result.total
+            repository.sync(from: result.products)
         } catch {
-            errorMessage = error.localizedDescription
+            // Only surface the error when there is nothing cached to show.
+            if allProducts.isEmpty {
+                errorMessage = error.localizedDescription
+            }
         }
         isLoading = false
     }
@@ -92,12 +126,10 @@ class ProductListViewModel: ObservableObject {
     func loadNextPage() async {
         guard !isLoadingMore, hasMore, !isLoading else { return }
         isLoadingMore = true
-        let nextPage = currentPage + 1
         do {
             let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextPage)
-            allProducts.append(contentsOf: result.products)
-            currentPage = nextPage
             totalItems = result.total
+            repository.sync(from: result.products)
         } catch {}
         isLoadingMore = false
     }
