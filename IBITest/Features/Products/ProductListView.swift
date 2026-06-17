@@ -4,9 +4,13 @@
 //
 
 import SwiftUI
+import CoreData
 
 struct ProductListView: View {
-    @StateObject private var viewModel = ProductListViewModel(service: DefaultProductService.default)
+    @StateObject private var viewModel = ProductListViewModel(
+        service: DefaultProductService.default,
+        repository: ProductRepository(context: PersistenceController.shared.container.viewContext)
+    )
     @State private var showingFilter = false
 
     var body: some View {

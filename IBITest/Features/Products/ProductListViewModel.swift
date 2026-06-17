@@ -7,7 +7,7 @@ import Foundation
 import Combine
 import CoreData
 
-class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControllerDelegate {
+class ProductListViewModel: NSObject, ObservableObject {
 
     // MARK: - Published outputs
 
@@ -20,18 +20,21 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
 
     // MARK: - Core Data
 
-    private var frc: NSFetchedResultsController<ProductItem>!
+    private var resultController: NSFetchedResultsController<ProductItem>!
     private let repository: ProductRepository
+    private let storage: SimpleStorage
 
     // MARK: - Pagination
 
     /// Total items on the remote server, persisted across restarts.
     private var totalItems: Int {
-        get { UserDefaults.standard.integer(forKey: "com.ibitest.products.totalItems") }
-        set { UserDefaults.standard.set(newValue, forKey: "com.ibitest.products.totalItems") }
+        get { storage.getInteger(key: "com.ibitest.products.totalItems") }
+        set { storage.put(key: "com.ibitest.products.totalItems", data: newValue) }
     }
 
-    private let pageSize = 10
+    /// Page size for each fetch request from the network
+    private let pageSize = 20
+    /// Network adapter to fetch product
     private let service: ProductService
     private var cancellables = Set<AnyCancellable>()
 
@@ -57,36 +60,38 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
 
     init(
         service: ProductService,
-        context: NSManagedObjectContext = PersistenceController.shared.container.viewContext
+        repository: ProductRepository,
+        storage: SimpleStorage = UserDefaults.standard
     ) {
         self.service = service
-        self.repository = ProductRepository(context: context)
+        self.repository = repository
+        self.storage = storage
         super.init()
         setupFRC()
-        setupReactivity()
+        setupObservation()
     }
 
     // MARK: - FRC Setup
 
     private func setupFRC() {
-        frc = repository.makeFetchedResultsController()
-        frc.delegate = self
-        try? frc.performFetch()
-        displayedProducts = frc.fetchedObjects ?? []
+        resultController = repository.makeFetchedResultsController()
+        resultController.delegate = self
+        try? resultController.performFetch()
+        displayedProducts = resultController.fetchedObjects ?? []
     }
 
-    /// Rebuilds the FRC predicate and sort descriptors from current state,
+    /// Rebuilds the FRC predicate and sort descriptors from the provided state data or falls back to the current state,
     /// then re-performs the fetch. SQLite does the heavy lifting.
     private func updateFetchRequest(filter: ProductFilterOptions?, search: String?) {
-        frc.fetchRequest.predicate = buildPredicate(filter: filter, search: search)
-        frc.fetchRequest.sortDescriptors = buildSortDescriptors(filter: filter)
-        try? frc.performFetch()
-        displayedProducts = frc.fetchedObjects ?? []
+        resultController.fetchRequest.predicate = buildPredicate(filter: filter, search: search)
+        resultController.fetchRequest.sortDescriptors = buildSortDescriptors(filter: filter)
+        try? resultController.performFetch()
+        displayedProducts = resultController.fetchedObjects ?? []
     }
 
     // MARK: - Reactivity
-
-    private func setupReactivity() {
+    /// setup observation that reacts to searchQuery or filterOptions change
+    private func setupObservation() {
         // Debounce search so we don't re-query SQLite on every keystroke.
         $searchQuery
             .debounce(for: .milliseconds(200), scheduler: DispatchQueue.main)
@@ -103,44 +108,6 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
                 self?.updateFetchRequest(filter: val, search: nil)
             }
             .store(in: &cancellables)
-    }
-
-    // MARK: - NSFetchedResultsControllerDelegate
-
-    /// Called by Core Data when the store changes (e.g. after a network sync).
-    func controllerDidChangeContent(
-        _ controller: NSFetchedResultsController<NSFetchRequestResult>
-    ) {
-        displayedProducts = (controller.fetchedObjects as? [ProductItem]) ?? []
-    }
-
-    // MARK: - Network → Core Data
-
-    func loadProducts() async {
-        guard !isLoading else { return }
-        isLoading = true
-        errorMessage = nil
-        do {
-            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: 0)
-            totalItems = result.total
-            repository.sync(from: result.products)
-        } catch {
-            if displayedProducts.isEmpty {
-                errorMessage = error.localizedDescription
-            }
-        }
-        isLoading = false
-    }
-
-    func loadNextPage() async {
-        guard !isLoadingMore, hasMore, !isLoading else { return }
-        isLoadingMore = true
-        do {
-            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextPage)
-            totalItems = result.total
-            repository.sync(from: result.products)
-        } catch {}
-        isLoadingMore = false
     }
 
     // MARK: - Predicate Builder
@@ -188,5 +155,46 @@ class ProductListViewModel: NSObject, ObservableObject, NSFetchedResultsControll
         case .titleZA:
             return [NSSortDescriptor(keyPath: \ProductItem.title,     ascending: false)]
         }
+    }
+    
+    // MARK: - Network → Core Data
+
+    func loadProducts() async {
+        guard !isLoading else { return }
+        isLoading = true
+        errorMessage = nil
+        do {
+            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: 0)
+            totalItems = result.total
+            repository.sync(from: result.products)
+        } catch {
+            /// we only propagate the network error message if there is currently no local product (from database) displayed
+            if displayedProducts.isEmpty {
+                errorMessage = error.localizedDescription
+            }
+        }
+        isLoading = false
+    }
+
+    func loadNextPage() async {
+        guard !isLoadingMore, hasMore, !isLoading else { return }
+        isLoadingMore = true
+        do {
+            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextPage)
+            totalItems = result.total
+            repository.sync(from: result.products)
+        } catch {}
+        isLoadingMore = false
+    }
+}
+
+// MARK: - NSFetchedResultsControllerDelegate
+
+extension ProductListViewModel: NSFetchedResultsControllerDelegate {
+    /// Called by Core Data when the store changes (e.g. after a network sync).
+    func controllerDidChangeContent(
+        _ controller: NSFetchedResultsController<NSFetchRequestResult>
+    ) {
+        displayedProducts = (controller.fetchedObjects as? [ProductItem]) ?? []
     }
 }

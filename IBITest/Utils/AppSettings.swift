@@ -27,6 +27,40 @@ enum AppLanguage: String, CaseIterable, Hashable {
 class AppSettings: ObservableObject {
     @Published var isDarkMode: Bool = false
     @Published var language: AppLanguage = .english
+    
+    static let darkModeKey = "com.ibitest.general.darkmode"
+    static let languageKey = "com.ibitest.general.language"
+    
+    private var storage: SimpleStorage
+    private var cancellables = Set<AnyCancellable>()
 
     var colorScheme: ColorScheme { isDarkMode ? .dark : .light }
+    
+    init(storage: SimpleStorage = UserDefaults.standard) {
+        self.storage = storage
+        self.isDarkMode = self.storage.getBool(key: Self.darkModeKey)
+        if let lang = self.storage.getString(key: Self.languageKey), let language = AppLanguage(rawValue: lang) {
+            self.language = language
+        }
+        setupObservation()
+    }
+    
+    private func setupObservation() {
+        // Debounce search so we don't re-query SQLite on every keystroke.
+        $isDarkMode
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] val in
+                self?.storage.put(key: Self.darkModeKey, data: val)
+            }
+            .store(in: &cancellables)
+
+        $language
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] val in
+                self?.storage.put(key: Self.languageKey, data: val.rawValue)
+            }
+            .store(in: &cancellables)
+    }
 }
