@@ -21,7 +21,7 @@ final class ProductListViewModelTests: XCTestCase {
         super.setUp()
         service = MockProductService()
         storage = MockSimpleStorage()
-        repository = ProductRepository(container: makeInMemoryContainer())
+        repository = ProductRepositoryImpl(container: makeInMemoryContainer())
         viewModel = ProductListViewModel(service: service, repository: repository, storage: storage)
     }
 
@@ -59,7 +59,7 @@ final class ProductListViewModelTests: XCTestCase {
     // MARK: - hasMore
 
     func test_hasMore_false_whenTotalItemsIsZero() {
-        XCTAssertFalse(viewModel.hasMore)
+        XCTAssertFalse(viewModel.hasMoreRemoteItem)
     }
 
     func test_hasMore_true_whenStoredCountBelowTotal() async {
@@ -71,7 +71,7 @@ final class ProductListViewModelTests: XCTestCase {
         ))
         await viewModel.loadProducts()
         // After sync, 1 product is stored; total is 100
-        XCTAssertTrue(viewModel.hasMore)
+        XCTAssertTrue(viewModel.hasMoreRemoteItem)
     }
 
     // MARK: - isFilteredEmpty

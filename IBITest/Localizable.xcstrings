@@ -30,6 +30,9 @@
         }
       }
     },
+    "Add to favourites" : {
+
+    },
     "All Categories" : {
       "localizations" : {
         "he" : {
@@ -63,6 +66,12 @@
     "Biometrics Login" : {
 
     },
+    "Brand" : {
+
+    },
+    "Cancel" : {
+
+    },
     "Category" : {
       "localizations" : {
         "he" : {
@@ -94,6 +103,15 @@
         }
       }
     },
+    "Delete" : {
+
+    },
+    "Delete product" : {
+
+    },
+    "Delete Product?" : {
+
+    },
     "Description" : {
       "localizations" : {
         "he" : {
@@ -114,6 +132,12 @@
         }
       }
     },
+    "Edit product" : {
+
+    },
+    "Edit Product" : {
+
+    },
     "Email Address" : {
       "localizations" : {
         "he" : {
@@ -123,6 +147,9 @@
           }
         }
       }
+    },
+    "Favourites Only" : {
+
     },
     "Filter & Sort" : {
       "localizations" : {
@@ -143,6 +170,9 @@
           }
         }
       }
+    },
+    "Images" : {
+
     },
     "Invalid username or password" : {
       "extractionState" : "stale",
@@ -198,6 +228,9 @@
         }
       }
     },
+    "No" : {
+
+    },
     "No products match your filters" : {
       "localizations" : {
         "he" : {
@@ -249,6 +282,9 @@
           }
         }
       }
+    },
+    "Pricing" : {
+
     },
     "ProductFeed" : {
       "localizations" : {
@@ -302,6 +338,12 @@
         }
       }
     },
+    "Remove from favourites" : {
+
+    },
+    "Removed from favourites" : {
+
+    },
     "Reset All Filters" : {
       "localizations" : {
         "he" : {
@@ -322,6 +364,9 @@
         }
       }
     },
+    "Reset local changes?" : {
+
+    },
     "Retry" : {
       "localizations" : {
         "he" : {
@@ -341,6 +386,9 @@
           }
         }
       }
+    },
+    "Save" : {
+
     },
     "Search products…" : {
       "localizations" : {
@@ -392,6 +440,15 @@
         }
       }
     },
+    "This cannot be undone." : {
+
+    },
+    "Thumbnail" : {
+
+    },
+    "Title" : {
+
+    },
     "Title: A → Z" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -433,6 +490,12 @@
           }
         }
       }
+    },
+    "Undo" : {
+
+    },
+    "Yes" : {
+
     }
   },
   "version" : "1.0"

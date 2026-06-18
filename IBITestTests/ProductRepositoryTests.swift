@@ -15,20 +15,20 @@ final class ProductRepositoryTests: XCTestCase {
     override func setUp() {
         super.setUp()
         container = makeInMemoryContainer()
-        repository = ProductRepository(container: container)
+        repository = ProductRepositoryImpl(container: container)
     }
 
     // MARK: - storedProductCount
 
     func test_storedProductCount_returnsZero_whenEmpty() {
-        XCTAssertEqual(repository.storedProductCount(), 0)
+        XCTAssertEqual(repository.storedRemoteProductCount(), 0)
     }
 
     func test_storedProductCount_reflectsInsertedRecords() async {
         let dtos = [makeProductDTO(id: 1), makeProductDTO(id: 2)]
         await repository.sync(from: dtos)
         await waitForViewContextMerge()
-        XCTAssertEqual(repository.storedProductCount(), 2)
+        XCTAssertEqual(repository.storedRemoteProductCount(), 2)
     }
 
     // MARK: - fetchDistinctCategories
@@ -55,7 +55,7 @@ final class ProductRepositoryTests: XCTestCase {
         await repository.sync(from: dtos)
         await waitForViewContextMerge()
 
-        XCTAssertEqual(repository.storedProductCount(), 1)
+        XCTAssertEqual(repository.storedRemoteProductCount(), 1)
         let items = fetchAll()
         XCTAssertEqual(items.first?.title, "Gadget")
         XCTAssertEqual(items.first?.price, 49.99)
@@ -67,9 +67,10 @@ final class ProductRepositoryTests: XCTestCase {
         await waitForViewContextMerge()
 
         let item = fetchAll().first
+        let reviews = (item?.reviews as? Set<ProductReview>)
         XCTAssertNotNil(item?.reviews)
-        XCTAssertEqual(item?.reviews?.authorName, "Alice")
-        XCTAssertEqual(item?.reviews?.rating, 5)
+        XCTAssertEqual(reviews?.first?.authorName, "Alice")
+        XCTAssertEqual(reviews?.first?.rating, 5)
     }
 
     func test_sync_setsCategory_andBrand() async {
@@ -102,7 +103,7 @@ final class ProductRepositoryTests: XCTestCase {
         await repository.sync(from: [makeProductDTO(id: 2, title: "Updated")])
         await waitForViewContextMerge()
 
-        XCTAssertEqual(repository.storedProductCount(), 2)
+        XCTAssertEqual(repository.storedRemoteProductCount(), 2)
     }
 
     // MARK: - makeFetchedResultsController

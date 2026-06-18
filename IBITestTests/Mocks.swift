@@ -51,9 +51,18 @@ final class MockBiometricAuthService: BiometricAuthService {
 // MARK: - MockProductService
 
 final class MockProductService: ProductService {
+    func getProductDetails(id: Int) async throws -> IBITest.ProductDTO {
+        try resultDetail.get()
+    }
+    
     var result: Result<ProductListDTO, Error> = .success(
         ProductListDTO(products: [], total: 0, skip: 0, limit: 20)
     )
+    
+    var resultDetail: Result<ProductDTO, Error> = .success(
+        ProductDTO(id: 0, title: "", description: "", category: "", price: 23, discountPercentage: 23, rating: 23, stock: 2, tags: [], brand: nil, sku: "", weight: 2, dimensions: .init(width: 0, height: 0, depth: 0), warrantyInformation: "", shippingInformation: "", availabilityStatus: "", reviews: [], returnPolicy: "", minimumOrderQuantity: 1, meta: .init(createdAt: .now, updatedAt: .now, barcode: "", qrCode: ""), images: [], thumbnail: "")
+    )
+        
     var fetchCallCount = 0
     var lastPage: Int?
     var lastLimit: Int?
