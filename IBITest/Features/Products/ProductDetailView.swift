@@ -53,7 +53,23 @@ struct ProductDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                toolbarView
+                Button { showDeleteConfirmation = true } label: {
+                    Image(systemName: "trash")
+                }
+                .accessibilityLabel("Delete product")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showEditSheet = true } label: {
+                    Image(systemName: "pencil")
+                }
+                .accessibilityLabel("Edit product")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { viewModel.toggleFavourite() } label: {
+                    Image(systemName: viewModel.isFavourited ? "heart.fill" : "heart")
+                        .foregroundStyle(viewModel.isFavourited ? .pink : .primary)
+                }
+                .accessibilityLabel(viewModel.isFavourited ? "Remove from favourites" : "Add to favourites")
             }
         }
         .sheet(isPresented: $showEditSheet) {
@@ -75,23 +91,6 @@ struct ProductDetailView: View {
         }
     }
     
-    private var toolbarView: some View {
-        HStack(spacing: 4) {
-            Button { showDeleteConfirmation = true } label: {
-                Image(systemName: "trash")
-            }
-            .accessibilityLabel("Delete product")
-            Button { showEditSheet = true } label: {
-                Image(systemName: "pencil")
-            }
-            .accessibilityLabel("Edit product")
-            Button { viewModel.toggleFavourite() } label: {
-                Image(systemName: viewModel.isFavourited ? "heart.fill" : "heart")
-                    .foregroundStyle(viewModel.isFavourited ? .pink : .primary)
-            }
-            .accessibilityLabel(viewModel.isFavourited ? "Remove from favourites" : "Add to favourites")
-        }
-    }
 
     // MARK: - Undo snackbar
 

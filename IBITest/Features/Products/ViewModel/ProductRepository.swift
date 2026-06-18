@@ -157,34 +157,79 @@ class ProductRepository {
             for dto in dtos {
                 guard !deletedIds.contains(Int64(dto.id)) else { continue }
                 let item = byId[Int64(dto.id)] ?? ProductItem(context: self.writeContext)
-                item.remoteId           = Int64(dto.id)
-                item.title              = dto.title
-                item.productDescription = dto.description
-                item.category           = dto.category
-                item.price              = dto.price
-                item.discountPercent    = dto.discountPercentage
-                item.rating             = dto.rating
-                item.brand              = dto.brand
-                item.thumbnail          = dto.thumbnail
-                item.images             = dto.images
-                item.isDirty            = false
-                
-                if let existing = item.reviews as? Set<ProductReview> {
-                    existing.forEach { self.writeContext.delete($0) }
-                }
-                for reviewDTO in dto.reviews {
-                    let review = ProductReview(context: self.writeContext)
-                    review.rating     = Int64(reviewDTO.rating)
-                    review.comment    = reviewDTO.comment
-                    review.authorName = reviewDTO.reviewerName
-                    review.reviewDate = reviewDTO.date
-                    item.addToReviews(review)
-                }
+                self.syncItem(dto: dto, model: item)
             }
 
             if self.writeContext.hasChanges {
                 try? self.writeContext.save()
             }
+        }
+    }
+
+    /// Returns the IDs of all sync candidates:
+    /// - dirty remote products: have local edits that need to be reconciled with the server
+    /// - locally deleted products: were deleted by the user and tracked in DeletedProductItemReference
+    func syncCandidateIds() -> (dirtyRemoteIds: [Int], locallyDeletedIds: [Int]) {
+        let dirtyRequest = ProductItem.fetchRequest()
+        dirtyRequest.predicate = NSPredicate(format: "remoteId > 0 AND isDirty == YES")
+        let dirtyIds = ((try? viewContext.fetch(dirtyRequest)) ?? [])
+            .map { Int($0.remoteId) }
+
+        let deletedRequest = DeletedProductItemReference.fetchRequest()
+        let deletedIds = ((try? viewContext.fetch(deletedRequest)) ?? [])
+            .map { Int($0.remoteId) }
+
+        return (dirtyIds, deletedIds)
+    }
+
+    /// Applies a freshly-fetched remote DTO to the local store.
+    /// - If a matching `ProductItem` exists (dirty candidate): overwrites its fields and clears `isDirty`.
+    /// - If no `ProductItem` exists (deleted candidate): removes the `DeletedProductItemReference`
+    ///   and re-inserts the product so it reflects the current remote state.
+    func applyFetchedProduct(dto: ProductDTO) async {
+        await writeContext.perform {
+            let itemRequest = ProductItem.fetchRequest()
+            itemRequest.predicate = NSPredicate(format: "remoteId == %lld", Int64(dto.id))
+            itemRequest.fetchLimit = 1
+            let existingItem = (try? self.writeContext.fetch(itemRequest))?.first
+
+            let item = existingItem ?? ProductItem(context: self.writeContext)
+
+            if existingItem == nil {
+                let refRequest = NSFetchRequest<DeletedProductItemReference>(entityName: "DeletedProductItemReference")
+                refRequest.predicate = NSPredicate(format: "remoteId == %lld", Int64(dto.id))
+                (try? self.writeContext.fetch(refRequest))?.forEach { self.writeContext.delete($0) }
+            }
+
+            self.syncItem(dto: dto, model: item)
+
+            if self.writeContext.hasChanges { try? self.writeContext.save() }
+        }
+    }
+    
+    private func syncItem(dto: ProductDTO, model item: ProductItem) {
+        item.remoteId           = Int64(dto.id)
+        item.title              = dto.title
+        item.productDescription = dto.description
+        item.category           = dto.category
+        item.price              = dto.price
+        item.discountPercent    = dto.discountPercentage
+        item.rating             = dto.rating
+        item.brand              = dto.brand
+        item.thumbnail          = dto.thumbnail
+        item.images             = dto.images
+        item.isDirty            = false
+        
+        if let existing = item.reviews as? Set<ProductReview> {
+            existing.forEach { self.writeContext.delete($0) }
+        }
+        for reviewDTO in dto.reviews {
+            let review = ProductReview(context: self.writeContext)
+            review.rating     = Int64(reviewDTO.rating)
+            review.comment    = reviewDTO.comment
+            review.authorName = reviewDTO.reviewerName
+            review.reviewDate = reviewDTO.date
+            item.addToReviews(review)
         }
     }
 }

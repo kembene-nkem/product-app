@@ -13,6 +13,7 @@ struct ProductListView: View {
     )
     @State private var showingFilter = false
     @State private var showingCreate = false
+    @State private var showSyncConfirmation = false
 
     var body: some View {
         NavigationStack {
@@ -38,6 +39,11 @@ struct ProductListView: View {
                         Image(systemName: "plus")
                     }
                 }
+                if viewModel.hasLocalChanges {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        syncButton
+                    }
+                }
             }
             .onAppear {
                 isInListingScreen = true
@@ -52,12 +58,33 @@ struct ProductListView: View {
         .sheet(isPresented: $showingCreate) {
             ProductEditSheet(product: nil, repository: viewModel.repository)
         }
+        .alert("Reset local changes?", isPresented: $showSyncConfirmation) {
+            Button("Yes") {
+                Task { await viewModel.syncWithRemote() }
+            }
+            Button("No", role: .cancel) {}
+        } message: {
+            Text("This cannot be undone.")
+        }
         .task {
             await viewModel.loadProducts()
         }
     }
 
     // MARK: - Toolbar
+
+    private var syncButton: some View {
+        Button {
+            showSyncConfirmation = true
+        } label: {
+            if viewModel.isSyncing {
+                ProgressView()
+            } else {
+                Image(systemName: "arrow.triangle.2.circlepath")
+            }
+        }
+        .disabled(viewModel.isSyncing || viewModel.isLoading || viewModel.isLoadingMore)
+    }
 
     private var filterButton: some View {
         Button {

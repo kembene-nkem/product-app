@@ -10,7 +10,7 @@ struct ProductRowView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AsyncImage(url: URL(string: product.itemThumbnail ?? "")) { image in
+            CachedAsyncImage(url: URL(string: product.itemThumbnail ?? "")) { image in
                 image
                     .resizable()
                     .scaledToFill()

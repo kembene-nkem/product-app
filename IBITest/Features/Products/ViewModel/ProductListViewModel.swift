@@ -16,7 +16,13 @@ class ProductListViewModel: NSObject, ObservableObject {
     @Published var searchQuery: String = ""
     @Published private(set) var isLoading = false
     @Published private(set) var isLoadingMore = false
+    @Published private(set) var isSyncing = false
     @Published private(set) var errorMessage: String?
+    var hasLocalChanges: Bool {
+        let (dirtyIds, deletedIds) = repository.syncCandidateIds()
+        let allIds = Set(dirtyIds + deletedIds)
+        return !allIds.isEmpty
+    }
 
     // MARK: - Core Data
 
@@ -188,6 +194,29 @@ class ProductListViewModel: NSObject, ObservableObject {
             }
         }
         isLoading = false
+    }
+
+    /// Fetches the latest remote state for all sync candidates and writes it to the database.
+    /// The FRC delegate propagates any resulting Core Data changes to the UI automatically.
+    func syncWithRemote() async {
+        guard !isSyncing, !isLoading, !isLoadingMore else { return }
+        isSyncing = true
+
+        let (dirtyIds, deletedIds) = repository.syncCandidateIds()
+        let allIds = Set(dirtyIds + deletedIds)
+
+        let service = service
+        let repository = repository
+        await withTaskGroup(of: Void.self) { group in
+            for id in allIds {
+                group.addTask {
+                    guard let dto = try? await service.getProductDetails(id: id) else { return }
+                    await repository.applyFetchedProduct(dto: dto)
+                }
+            }
+        }
+
+        isSyncing = false
     }
 
     func delete(at indexSet: IndexSet) {
