@@ -26,10 +26,17 @@ class ProductListViewModel: NSObject, ObservableObject {
 
     // MARK: - Pagination
 
-    /// Total items on the remote server, persisted across restarts.
+    /// Total items reported by the remote API, persisted across restarts.
     private var totalItems: Int {
         get { storage.getInteger(key: "com.ibitest.products.totalItems") }
         set { storage.put(key: "com.ibitest.products.totalItems", data: newValue) }
+    }
+
+    /// Index of the next page to request. Persisted so downloads resume from the
+    /// correct offset after an app restart rather than re-fetching from page 0.
+    private var nextPageToFetch: Int {
+        get { storage.getInteger(key: "com.ibitest.products.nextPage") }
+        set { storage.put(key: "com.ibitest.products.nextPage", data: newValue) }
     }
 
     /// Page size for each fetch request from the network
@@ -42,8 +49,6 @@ class ProductListViewModel: NSObject, ObservableObject {
 
     /// Uses the remote-only DB count so locally-created products don't skew pagination.
     var hasMoreRemoteItem: Bool { repository.storedRemoteProductCount() < totalItems }
-
-    private var nextRemoteItemPage: Int { repository.storedRemoteProductCount() / pageSize }
 
     var isInSearchMode: Bool {
         !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
@@ -167,14 +172,17 @@ class ProductListViewModel: NSObject, ObservableObject {
 
     func loadProducts() async {
         guard !isLoading else { return }
+        // Skip if every remote page has already been downloaded. `totalItems == 0`
+        // passes through on first launch before we know the server total.
+        guard hasMoreRemoteItem || totalItems == 0 else { return }
         isLoading = true
         errorMessage = nil
         do {
-            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: 0)
+            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextPageToFetch)
             totalItems = result.total
+            nextPageToFetch += 1
             await repository.sync(from: result.products)
         } catch {
-            /// we only propagate the network error message if there is currently no local product (from database) displayed
             if displayedProducts.isEmpty {
                 errorMessage = error.localizedDescription
             }
@@ -195,8 +203,9 @@ class ProductListViewModel: NSObject, ObservableObject {
         guard !isLoadingMore, hasMoreRemoteItem, !isLoading else { return }
         isLoadingMore = true
         do {
-            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextRemoteItemPage)
+            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextPageToFetch)
             totalItems = result.total
+            nextPageToFetch += 1
             await repository.sync(from: result.products)
         } catch {}
         isLoadingMore = false
