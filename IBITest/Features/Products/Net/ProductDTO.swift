@@ -67,6 +67,7 @@ extension ProductDTO: ProductInfo {
     var itemBrand: String? { brand }
     var itemPrice: Double { price }
     var itemRating: Double { rating }
+    var itemIsDirty: Bool { false }
     
     var itemDescription: String? { description }
     var itemCategory: String? { category }

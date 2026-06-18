@@ -24,6 +24,7 @@ struct ProductSnapshot: IdentifiableProductInfo, Identifiable {
     let itemDiscountPercentage: Double?
     let itemReviews: [ReviewInfo]?
     let itemIsFavorited: Bool
+    let itemIsDirty: Bool
 
     var id: String { itemIdentifier }
 
@@ -42,5 +43,6 @@ struct ProductSnapshot: IdentifiableProductInfo, Identifiable {
         itemDiscountPercentage = item.itemDiscountPercentage
         itemReviews            = item.itemReviews
         itemIsFavorited        = item.itemIsFavorited
+        self.itemIsDirty       = item.isDirty
     }
 }

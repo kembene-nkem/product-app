@@ -76,13 +76,14 @@ class ProductRepository {
             else {
                 item = ProductItem(context: self.writeContext)
             }
-            item.title = title
-            item.productDescription = description
-            item.price = price
-            item.thumbnail = thumbnail
-            item.images = images?.split(separator: ",").map{ "\($0)" }
-            item.brand = brand
-            item.category = category
+            item.title                  = title
+            item.productDescription     = description
+            item.price                  = price
+            item.thumbnail              = thumbnail
+            item.images                 = images?.split(separator: ",").map{ "\($0)" }
+            item.brand                  = brand
+            item.category               = category
+            item.isDirty                = true
             if self.writeContext.hasChanges { try? self.writeContext.save() }
         }
     }
@@ -150,6 +151,7 @@ class ProductRepository {
                 item.brand              = dto.brand
                 item.thumbnail          = dto.thumbnail
                 item.images             = dto.images
+                item.isDirty            = false
                 
                 if let existing = item.reviews as? Set<ProductReview> {
                     existing.forEach { self.writeContext.delete($0) }

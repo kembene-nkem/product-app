@@ -13,6 +13,7 @@ protocol ProductInfo {
     var itemBrand: String? { get }
     var itemPrice: Double { get }
     var itemRating: Double { get }
+    var itemIsDirty: Bool { get }
     
     var itemDescription: String? { get }
     var itemCategory: String? { get }
@@ -62,6 +63,8 @@ extension ProductItem: IdentifiableProductInfo {
     var itemCategory: String? { self.category }
     
     var itemImages: [String]? { self.images }
+    
+    var itemIsDirty: Bool { self.isDirty }
     
     var itemQrCodeURL: String? {
         nil
