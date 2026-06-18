@@ -9,15 +9,13 @@ import CoreData
 @main
 struct IBITestApp: App {
     let persistenceController = PersistenceController.shared
-    @StateObject private var auth = AuthManager(
-        biometrics: LABiometricAuthService(purpose: .login),
-        preferenceStorage: UserDefaults.standard,
-        securedStorage: KeychainService()
-    )
-    @StateObject private var appSettings = AppSettings()
+    @StateObject private var appSettings: AppSettings
+    @StateObject private var auth: AuthManager
 
     init() {
-        registerID(container: DIContainer.instance)
+        DIContainer.registerID(container: DIContainer.shared)
+        _auth = StateObject(wrappedValue: DI.resolve(AuthManager.self))
+        _appSettings = StateObject(wrappedValue: DI.resolve(AppSettings.self))
     }
 
     var body: some Scene {

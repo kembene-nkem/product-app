@@ -124,7 +124,7 @@ struct ProductDetailView: View {
         if !carouselImages.isEmpty {
             TabView {
                 ForEach(carouselImages, id: \.self) { urlString in
-                    AsyncImage(url: URL(string: urlString)) { image in
+                    CachedAsyncImage(url: URL(string: urlString)) { image in
                         image
                             .resizable()
                             .scaledToFill()

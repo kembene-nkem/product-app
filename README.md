@@ -98,6 +98,9 @@ This produced the `HomeTabView` shell, the `SettingsView` layout, and the initia
 
 ---
 
+### Reset Local Changes
+> add an action on the productlisting screen that will be used to sync the database products with the remote products. Remote products that has been updated as well as  deleted product are candidates for syncing. Deleted products are product ids found in DeletedProductItemReference, while edited products are ProductItem that has a remoteId and isDirty is true. There is a getProductDetails method in DefaultProductService, that method is what will be use to fetch the individual items. This should not update any state in ProductListViewModel, it should just simply fetch from the api and update the database. We already have everything that syncs the database with the view
+
 ## Testing
 
 ### Credentials
@@ -127,6 +130,7 @@ Coverage includes: `BiometricAuthService`, `DefaultNetworkingService`, `FormMana
 - **State in views** — due to time constraints, some state that ideally belongs in the ViewModel ended up managed locally with `@State` in the view.
 - **Core Data imports in views** — some views import CoreData directly. The `ProductInfo` / `IdentifiableProductInfo` protocol layer was intended to abstract this fully, but the abstraction was not completed across all views within the available time.
 - **Error surfaces** — most async errors are caught and set as a string message on the ViewModel; a more robust implementation would use typed error states with contextual recovery actions.
+- **cyclic reference** - the DI container did not cater for cyclic reference during resolution of items
 
 ---
 

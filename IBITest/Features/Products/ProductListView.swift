@@ -7,13 +7,16 @@ import SwiftUI
 
 struct ProductListView: View {
     @Binding var isInListingScreen: Bool?
-    @StateObject private var viewModel = ProductListViewModel(
-        service: DefaultProductService.default,
-        repository: ProductRepository(container: PersistenceController.shared.container)
-    )
+    @StateObject private var viewModel: ProductListViewModel
     @State private var showingFilter = false
     @State private var showingCreate = false
     @State private var showSyncConfirmation = false
+    
+
+    init(isInListingScreen: Binding<Bool?>) {
+        self._isInListingScreen = isInListingScreen
+        self._viewModel = StateObject(wrappedValue: DI.resolve(ProductListViewModel.self))
+    }
 
     var body: some View {
         NavigationStack {
