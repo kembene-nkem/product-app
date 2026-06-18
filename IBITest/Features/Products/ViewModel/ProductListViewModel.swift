@@ -41,9 +41,9 @@ class ProductListViewModel: NSObject, ObservableObject {
     // MARK: - Derived
 
     /// Uses the remote-only DB count so locally-created products don't skew pagination.
-    var hasMore: Bool { repository.storedRemoteProductCount() < totalItems }
+    var hasMoreRemoteItem: Bool { repository.storedRemoteProductCount() < totalItems }
 
-    private var nextPage: Int { repository.storedRemoteProductCount() / pageSize }
+    private var nextRemoteItemPage: Int { repository.storedRemoteProductCount() / pageSize }
 
     var isInSearchMode: Bool {
         !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty
@@ -192,10 +192,10 @@ class ProductListViewModel: NSObject, ObservableObject {
     }
 
     func loadNextPage() async {
-        guard !isLoadingMore, hasMore, !isLoading else { return }
+        guard !isLoadingMore, hasMoreRemoteItem, !isLoading else { return }
         isLoadingMore = true
         do {
-            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextPage)
+            let result: ProductListDTO = try await service.fetchProducts(limit: pageSize, page: nextRemoteItemPage)
             totalItems = result.total
             await repository.sync(from: result.products)
         } catch {}

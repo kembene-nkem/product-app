@@ -38,13 +38,15 @@ class ProductRepository {
 
     // MARK: - Queries
 
-    /// Count of products that originated from the remote API (remoteId > 0).
-    /// Used for pagination — locally-created products are excluded so they don't
-    /// inflate the page offset and cause remote pages to be skipped.
+    /// Count used for pagination: remote products still in the store plus any that
+    /// were deleted by the user. Adding deleted items back ensures their pages aren't
+    /// re-fetched and that `hasMore` becomes false once all remote pages are loaded.
     func storedRemoteProductCount() -> Int {
-        let request = ProductItem.fetchRequest()
-        request.predicate = NSPredicate(format: "remoteId > 0")
-        return (try? viewContext.count(for: request)) ?? 0
+        let productRequest = ProductItem.fetchRequest()
+        productRequest.predicate = NSPredicate(format: "remoteId > 0")
+        let stored = (try? viewContext.count(for: productRequest)) ?? 0
+        let deleted = (try? viewContext.count(for: DeletedProductItemReference.fetchRequest())) ?? 0
+        return stored + deleted
     }
 
     /// Distinct categories via a single SQLite SELECT DISTINCT query.
