@@ -16,6 +16,10 @@ struct IBITestApp: App {
     )
     @StateObject private var appSettings = AppSettings()
 
+    init() {
+        registerID(container: DIContainer.instance)
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
