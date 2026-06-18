@@ -117,6 +117,11 @@ class ProductRepository {
     func delete(objectId: NSManagedObjectID) async {
         await writeContext.perform {
             guard let item = try? self.writeContext.existingObject(with: objectId) else { return }
+            /// We keep track of a remote object that was deleted, this is because when we sync, we are only going to be re-downloading deleted and edited products
+            if let product = item as? ProductItem, product.remoteId > 0 {
+                let ref = DeletedProductItemReference(context: self.writeContext)
+                ref.remoteId = product.remoteId
+            }
             self.writeContext.delete(item)
             if self.writeContext.hasChanges { try? self.writeContext.save() }
         }
@@ -138,12 +143,17 @@ class ProductRepository {
         await writeContext.perform {
             let incomingIds = dtos.map { Int64($0.id) }
 
+            let deletedRequest = NSFetchRequest<DeletedProductItemReference>(entityName: "DeletedProductItemReference")
+            deletedRequest.predicate = NSPredicate(format: "remoteId IN %@", incomingIds)
+            let deletedIds = Set((try? self.writeContext.fetch(deletedRequest))?.map(\.remoteId) ?? [])
+
             let request = ProductItem.fetchRequest()
             request.predicate = NSPredicate(format: "remoteId IN %@", incomingIds)
             let existing = (try? self.writeContext.fetch(request)) ?? []
             let byId = Dictionary(uniqueKeysWithValues: existing.map { ($0.remoteId, $0) })
 
             for dto in dtos {
+                guard !deletedIds.contains(Int64(dto.id)) else { continue }
                 let item = byId[Int64(dto.id)] ?? ProductItem(context: self.writeContext)
                 item.remoteId           = Int64(dto.id)
                 item.title              = dto.title
