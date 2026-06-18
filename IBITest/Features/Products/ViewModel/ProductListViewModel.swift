@@ -40,10 +40,10 @@ class ProductListViewModel: NSObject, ObservableObject {
 
     // MARK: - Derived
 
-    /// Uses the unfiltered DB count so pagination is not affected by active filters.
-    var hasMore: Bool { repository.storedProductCount() < totalItems }
+    /// Uses the remote-only DB count so locally-created products don't skew pagination.
+    var hasMore: Bool { repository.storedRemoteProductCount() < totalItems }
 
-    private var nextPage: Int { repository.storedProductCount() / pageSize }
+    private var nextPage: Int { repository.storedRemoteProductCount() / pageSize }
 
     var isInSearchMode: Bool {
         !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty

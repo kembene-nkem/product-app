@@ -38,9 +38,13 @@ class ProductRepository {
 
     // MARK: - Queries
 
-    /// Total number of stored products (unfiltered) — used for pagination.
-    func storedProductCount() -> Int {
-        (try? viewContext.count(for: ProductItem.fetchRequest())) ?? 0
+    /// Count of products that originated from the remote API (remoteId > 0).
+    /// Used for pagination — locally-created products are excluded so they don't
+    /// inflate the page offset and cause remote pages to be skipped.
+    func storedRemoteProductCount() -> Int {
+        let request = ProductItem.fetchRequest()
+        request.predicate = NSPredicate(format: "remoteId > 0")
+        return (try? viewContext.count(for: request)) ?? 0
     }
 
     /// Distinct categories via a single SQLite SELECT DISTINCT query.
