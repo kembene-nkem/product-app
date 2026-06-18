@@ -7,6 +7,7 @@ import XCTest
 import Combine
 @testable import IBITest
 
+@MainActor
 final class AuthManagerTests: XCTestCase {
 
     private var biometrics: MockBiometricAuthService!

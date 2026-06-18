@@ -44,7 +44,7 @@ enum BiometricPurpose: String {
 }
 
 protocol BiometricAuthService {
-    func authenticateUser(prompt: String?,completion: @escaping (Result<String, BiometricAuthError>) -> Void)
+    func authenticateUser(prompt: String?) async -> Result<String, BiometricAuthError>
     func canUseBiometrics() -> Result<BiometricType, BiometricAuthError>
     func saveBiometricData(_ secret: String) throws
     func disableBiometrics() throws

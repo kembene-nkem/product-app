@@ -70,46 +70,42 @@ final class LABiometricAuthService: BiometricAuthService {
         }
     }
     
-    func authenticateUser(
-        prompt: String?,
-        completion: @escaping (Result<String, BiometricAuthError>) -> Void
-    ) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            let context = LAContext()
-            context.localizedCancelTitle = "Cancel"
-            context.localizedReason = self.purpose.contextMessage
-
-            let query: [String: Any] = [
-                kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: self.service,
-                kSecAttrAccount as String: self.account,
-                kSecReturnData as String: true,
-                kSecUseAuthenticationContext as String: context
-            ]
-
-            var item: CFTypeRef?
-            let status = SecItemCopyMatching(query as CFDictionary, &item)
-
-            DispatchQueue.main.async {
-                switch status {
-                case errSecSuccess:
-                    guard let data = item as? Data, let result = String(data: data, encoding: .utf8) else {
-                        completion(.failure(.unexpectedData))
-                        return
-                    }
-                    completion(.success(result))
-
-                case errSecItemNotFound:
-                    completion(.failure(.itemNotFound))
-
-                case errSecAuthFailed, errSecUserCanceled, errSecInteractionNotAllowed:
-                    completion(.failure(.authFailed))
-
-                default:
-                    completion(.failure(.authFailed))
-                }
+    func authenticateUser(prompt: String?) async -> Result<String, BiometricAuthError> {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                self.doAuthenticateUser(continuation: continuation, prompt: prompt)
             }
         }
+    }
+    
+    private func doAuthenticateUser(continuation: CheckedContinuation<Result<String, BiometricAuthError>, Never>, prompt: String?) {
+        let context = LAContext()
+        context.localizedCancelTitle = "Cancel"
+        context.localizedReason = self.purpose.contextMessage
+
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: self.service,
+            kSecAttrAccount as String: self.account,
+            kSecReturnData as String: true,
+            kSecUseAuthenticationContext as String: context
+        ]
+
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+
+        let result: Result<String, BiometricAuthError>
+        if status == errSecSuccess,
+           let data = item as? Data,
+           let secret = String(data: data, encoding: .utf8) {
+            result = .success(secret)
+        } else if status == errSecItemNotFound {
+            result = .failure(.itemNotFound)
+        } else {
+            result = .failure(.authFailed)
+        }
+
+        DispatchQueue.main.async { continuation.resume(returning: result) }
     }
     
     func disableBiometrics() throws {

@@ -35,8 +35,8 @@ final class MockBiometricAuthService: BiometricAuthService {
 
     func canUseBiometrics() -> Result<BiometricType, BiometricAuthError> { canUseBiometricsResult }
 
-    func authenticateUser(prompt: String?, completion: @escaping (Result<String, BiometricAuthError>) -> Void) {
-        completion(authenticateResult)
+    func authenticateUser(prompt: String?) async -> Result<String, BiometricAuthError> {
+        authenticateResult
     }
 
     func saveBiometricData(_ secret: String) throws { savedSecret = secret }

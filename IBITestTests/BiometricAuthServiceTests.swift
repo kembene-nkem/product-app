@@ -71,12 +71,10 @@ final class BiometricAuthServiceTests: XCTestCase {
         XCTAssertEqual(result.type, .facial)
     }
 
-    func test_mock_authenticateUser_callsCompletionWithResult() {
+    func test_mock_authenticateUser_returnsConfiguredResult() async {
         let mock = MockBiometricAuthService()
         mock.authenticateResult = .failure(.authFailed)
-        var received: Result<String, BiometricAuthError>?
-        mock.authenticateUser(prompt: nil) { received = $0 }
-        XCTAssertNotNil(received)
+        let received = await mock.authenticateUser(prompt: nil)
         if case .failure(let err) = received { XCTAssertEqual(err, .authFailed) }
         else { XCTFail("Expected failure") }
     }

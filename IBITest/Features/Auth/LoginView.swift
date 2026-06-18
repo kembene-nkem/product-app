@@ -100,7 +100,7 @@ struct LoginView: View {
         if auth.hasEnabledBiometrics, let type = auth.biometricType {
             Button {
                 formManager.focusField = nil
-                auth.loginWithBiometrics()
+                Task { await auth.loginWithBiometrics() }
             } label: {
                 Image(systemName: getImageForBiometric(type: type))
                     .resizable()
