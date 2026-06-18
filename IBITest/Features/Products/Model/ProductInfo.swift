@@ -73,9 +73,9 @@ extension ProductItem: IdentifiableProductInfo {
         self.discountPercent
     }
     
-    var itemReviews: [any ReviewInfo]? {
-        guard let review = self.reviews else { return nil }
-        return [review]
+    var itemReviews: [ReviewInfo]? {
+        guard let set = reviews as? Set<ProductReview>, !set.isEmpty else { return nil }
+        return Array(set)
     }
 }
 

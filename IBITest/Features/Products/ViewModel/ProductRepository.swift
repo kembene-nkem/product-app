@@ -150,14 +150,17 @@ class ProductRepository {
                 item.brand              = dto.brand
                 item.thumbnail          = dto.thumbnail
                 item.images             = dto.images
-
-                if let first = dto.reviews.first {
-                    let review        = item.reviews ?? ProductReview(context: self.writeContext)
-                    review.rating     = Int64(first.rating)
-                    review.comment    = first.comment
-                    review.authorName = first.reviewerName
-                    review.reviewDate = first.date
-                    item.reviews      = review
+                
+                if let existing = item.reviews as? Set<ProductReview> {
+                    existing.forEach { self.writeContext.delete($0) }
+                }
+                for reviewDTO in dto.reviews {
+                    let review = ProductReview(context: self.writeContext)
+                    review.rating     = Int64(reviewDTO.rating)
+                    review.comment    = reviewDTO.comment
+                    review.authorName = reviewDTO.reviewerName
+                    review.reviewDate = reviewDTO.date
+                    item.addToReviews(review)
                 }
             }
 

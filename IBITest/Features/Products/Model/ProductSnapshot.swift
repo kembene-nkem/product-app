@@ -22,7 +22,7 @@ struct ProductSnapshot: IdentifiableProductInfo, Identifiable {
     let itemImages: [String]?
     let itemQrCodeURL: String?
     let itemDiscountPercentage: Double?
-    let itemReviews: [any ReviewInfo]?
+    let itemReviews: [ReviewInfo]?
     let itemIsFavorited: Bool
 
     var id: String { itemIdentifier }

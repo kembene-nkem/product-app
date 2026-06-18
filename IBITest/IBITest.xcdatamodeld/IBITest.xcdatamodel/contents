@@ -12,7 +12,7 @@
         <attribute name="remoteId" optional="YES" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="thumbnail" optional="YES" attributeType="String"/>
         <attribute name="title" attributeType="String"/>
-        <relationship name="reviews" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="ProductReview" inverseName="product" inverseEntity="ProductReview"/>
+        <relationship name="reviews" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="ProductReview" inverseName="product" inverseEntity="ProductReview"/>
     </entity>
     <entity name="ProductReview" representedClassName="ProductReview" syncable="YES" codeGenerationType="class">
         <attribute name="authorName" attributeType="String"/>
